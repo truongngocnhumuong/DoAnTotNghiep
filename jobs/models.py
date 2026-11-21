@@ -60,6 +60,29 @@ class JobPost(models.Model):
     def is_open_for_applications(self):
         return self.status == self.Status.OPEN and self.deadline >= timezone.localdate()
 
+    @property
+    def is_expired(self):
+        """True nếu tin đang OPEN nhưng deadline đã qua — chưa được tự đóng."""
+        return self.status == self.Status.OPEN and self.deadline < timezone.localdate()
+
+    def auto_close_if_expired(self):
+        """Đóng tin nếu deadline đã qua. Trả về True nếu vừa đóng."""
+        if self.is_expired:
+            JobPost.objects.filter(pk=self.pk).update(status=self.Status.CLOSED)
+            self.status = self.Status.CLOSED
+            return True
+        return False
+
+    @classmethod
+    def close_expired_jobs(cls):
+        """Đóng hàng loạt tất cả tin OPEN đã quá deadline. Gọi từ views/middleware."""
+        today = timezone.localdate()
+        updated = cls.objects.filter(
+            status=cls.Status.OPEN,
+            deadline__lt=today,
+        ).update(status=cls.Status.CLOSED)
+        return updated
+
     def jd_text_source(self):
         return " ".join(
             part.strip()

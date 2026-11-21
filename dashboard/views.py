@@ -5,17 +5,88 @@ Task 8 — Dashboard tuyển dụng:
   8.1: Truy vấn tổng hợp số liệu
   8.2: Thẻ thống kê tổng quan
   8.3: Biểu đồ Chart.js (pie trạng thái, bar top 5 jobs)
+  8.4: Thống kê theo thời gian (tuần / tháng / năm)
 """
 
 import json
+from datetime import date, timedelta
 
 from django.db.models import Avg, Count
+from django.db.models.functions import TruncDate, TruncMonth, TruncWeek
+from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.views.generic import TemplateView
 
 from accounts.mixins import StaffRequiredMixin
 from applications.models import Application
 from jobs.models import JobPost
+
+
+def _build_time_series(period: str):
+    """
+    Trả về (labels, data, period_display) cho biểu đồ line chart theo thời gian.
+    period: 'week' | 'month' | 'year'
+    """
+    today = timezone.localdate()
+
+    if period == "week":
+        # 7 ngày gần nhất (kể cả hôm nay)
+        start = today - timedelta(days=6)
+        days = [start + timedelta(days=i) for i in range(7)]
+        # Truy vấn số hồ sơ nộp theo ngày
+        qs = (
+            Application.objects.filter(applied_at__date__gte=start)
+            .annotate(day=TruncDate("applied_at"))
+            .values("day")
+            .annotate(count=Count("id"))
+        )
+        counts_map = {row["day"]: row["count"] for row in qs}
+        labels = [d.strftime("%d/%m") for d in days]
+        data = [counts_map.get(d, 0) for d in days]
+        period_display = "7 ngày gần nhất"
+
+    elif period == "month":
+        # 30 ngày gần nhất, nhóm theo ngày
+        start = today - timedelta(days=29)
+        days = [start + timedelta(days=i) for i in range(30)]
+        qs = (
+            Application.objects.filter(applied_at__date__gte=start)
+            .annotate(day=TruncDate("applied_at"))
+            .values("day")
+            .annotate(count=Count("id"))
+        )
+        counts_map = {row["day"]: row["count"] for row in qs}
+        # Hiển thị mốc ngày cách nhau 5 ngày để không bị chật
+        labels = [d.strftime("%d/%m") if i % 5 == 0 else "" for i, d in enumerate(days)]
+        data = [counts_map.get(d, 0) for d in days]
+        period_display = "30 ngày gần nhất"
+
+    else:  # year
+        # 12 tháng gần nhất
+        months = []
+        for i in range(11, -1, -1):
+            # Tháng hiện tại trừ i tháng
+            m = today.month - i
+            y = today.year
+            while m <= 0:
+                m += 12
+                y -= 1
+            months.append(date(y, m, 1))
+
+        qs = (
+            Application.objects.filter(
+                applied_at__date__gte=months[0]
+            )
+            .annotate(month=TruncMonth("applied_at"))
+            .values("month")
+            .annotate(count=Count("id"))
+        )
+        counts_map = {row["month"].date().replace(day=1): row["count"] for row in qs}
+        labels = [m.strftime("%m/%Y") for m in months]
+        data = [counts_map.get(m, 0) for m in months]
+        period_display = "12 tháng gần nhất"
+
+    return labels, data, period_display
 
 
 class DashboardView(StaffRequiredMixin, TemplateView):
@@ -96,6 +167,16 @@ class DashboardView(StaffRequiredMixin, TemplateView):
         ]
         top_job_data = [j.app_count for j in top_jobs]
 
+        # ── 8.4 Thống kê theo thời gian ──────────────────────────────────
+        period = self.request.GET.get("period", "month")
+        if period not in {"week", "month", "year"}:
+            period = "month"
+        time_labels, time_data, period_display = _build_time_series(period)
+
+        # Thống kê nhanh trong kỳ
+        period_total = sum(time_data)
+        period_new_jobs = self._count_new_jobs_in_period(period)
+
         context.update({
             # Thẻ thống kê
             "total_jobs":         total_jobs,
@@ -113,6 +194,26 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             "chart_status_colors":  mark_safe(json.dumps(status_color_list)),
             "chart_top_job_labels": mark_safe(json.dumps(top_job_labels, ensure_ascii=False)),
             "chart_top_job_data":   mark_safe(json.dumps(top_job_data)),
+
+            # Thống kê theo thời gian
+            "period":              period,
+            "period_display":      period_display,
+            "period_total":        period_total,
+            "period_new_jobs":     period_new_jobs,
+            "chart_time_labels":   mark_safe(json.dumps(time_labels, ensure_ascii=False)),
+            "chart_time_data":     mark_safe(json.dumps(time_data)),
         })
         return context
+
+    def _count_new_jobs_in_period(self, period: str) -> int:
+        """Đếm tin tuyển dụng được tạo trong kỳ."""
+        today = timezone.localdate()
+        if period == "week":
+            start = today - timedelta(days=6)
+        elif period == "month":
+            start = today - timedelta(days=29)
+        else:
+            from datetime import date
+            start = date(today.year - 1, today.month, 1)
+        return JobPost.objects.filter(created_at__date__gte=start).count()
 

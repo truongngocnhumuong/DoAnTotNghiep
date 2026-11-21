@@ -29,6 +29,11 @@ class JobListView(LoginRequiredMixin, ListView):
     context_object_name = "jobs"
     paginate_by = 12
 
+    def get(self, request, *args, **kwargs):
+        # Tự động đóng các tin đã quá hạn
+        JobPost.close_expired_jobs()
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         from django.utils import timezone
         qs = (
@@ -101,6 +106,11 @@ class HRJobListView(StaffRequiredMixin, ListView):
     template_name = "jobs/hr_job_list.html"
     context_object_name = "jobs"
     paginate_by = 20
+
+    def get(self, request, *args, **kwargs):
+        # Tự động đóng các tin đã quá hạn trước khi render danh sách
+        JobPost.close_expired_jobs()
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         qs = (
@@ -193,6 +203,11 @@ class HRJobDetailView(StaffRequiredMixin, DetailView):
     model = JobPost
     template_name = "jobs/hr_job_detail.html"
     context_object_name = "job"
+
+    def get(self, request, *args, **kwargs):
+        # Tự động đóng tin nếu đã hết hạn trước khi render
+        JobPost.close_expired_jobs()
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         return JobPost.objects.select_related("created_by").prefetch_related("applications")
