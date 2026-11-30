@@ -5,14 +5,15 @@ Task 8 — Dashboard tuyển dụng:
   8.1: Truy vấn tổng hợp số liệu
   8.2: Thẻ thống kê tổng quan
   8.3: Biểu đồ Chart.js (pie trạng thái, bar top 5 jobs)
-  8.4: Thống kê theo thời gian (tuần / tháng / năm)
+  8.4: Thống kê theo thời gian — HR chọn kỳ cụ thể (tuần / tháng / năm)
 """
 
 import json
+import calendar
 from datetime import date, timedelta
 
 from django.db.models import Avg, Count
-from django.db.models.functions import TruncDate, TruncMonth, TruncWeek
+from django.db.models.functions import TruncDate, TruncMonth
 from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.views.generic import TemplateView
@@ -22,75 +23,182 @@ from applications.models import Application
 from jobs.models import JobPost
 
 
-def _build_time_series(period: str):
+# ─── Helpers ───────────────────────────────────────────────────────────────
+
+def _week_bounds(iso_week_str: str):
     """
-    Trả về (labels, data, period_display) cho biểu đồ line chart theo thời gian.
+    Từ chuỗi 'YYYY-Www' (vd: '2026-W47') → (start_date, end_date) của tuần đó.
+    Trả về None nếu parse lỗi.
+    """
+    try:
+        # Python 3.8+: date.fromisocalendar(year, week, weekday)
+        parts = iso_week_str.split("-W")
+        year, week = int(parts[0]), int(parts[1])
+        start = date.fromisocalendar(year, week, 1)   # Thứ 2
+        end   = date.fromisocalendar(year, week, 7)   # Chủ nhật
+        return start, end
+    except Exception:
+        return None
+
+
+def _month_bounds(month_str: str):
+    """
+    Từ chuỗi 'YYYY-MM' (vd: '2026-11') → (start_date, end_date) của tháng đó.
+    Trả về None nếu parse lỗi.
+    """
+    try:
+        year, month = int(month_str.split("-")[0]), int(month_str.split("-")[1])
+        last_day = calendar.monthrange(year, month)[1]
+        return date(year, month, 1), date(year, month, last_day)
+    except Exception:
+        return None
+
+
+def _year_bounds(year_str: str):
+    """
+    Từ chuỗi năm (vd: '2026') → (start_date, end_date) của năm đó.
+    Trả về None nếu parse lỗi.
+    """
+    try:
+        year = int(year_str)
+        if year < 2000 or year > 2100:
+            return None
+        return date(year, 1, 1), date(year, 12, 31)
+    except Exception:
+        return None
+
+
+def _build_time_series(period: str, start: date, end: date):
+    """
+    Trả về (labels, data, period_display) cho biểu đồ line chart.
     period: 'week' | 'month' | 'year'
+    start, end: ngày bắt đầu / kết thúc của kỳ đã chọn
     """
-    today = timezone.localdate()
+    if period in {"week", "month"}:
+        # Nhóm theo ngày
+        days = []
+        d = start
+        while d <= end:
+            days.append(d)
+            d += timedelta(days=1)
 
-    if period == "week":
-        # 7 ngày gần nhất (kể cả hôm nay)
-        start = today - timedelta(days=6)
-        days = [start + timedelta(days=i) for i in range(7)]
-        # Truy vấn số hồ sơ nộp theo ngày
         qs = (
-            Application.objects.filter(applied_at__date__gte=start)
+            Application.objects.filter(applied_at__date__gte=start, applied_at__date__lte=end)
             .annotate(day=TruncDate("applied_at"))
             .values("day")
             .annotate(count=Count("id"))
         )
         counts_map = {row["day"]: row["count"] for row in qs}
-        labels = [d.strftime("%d/%m") for d in days]
-        data = [counts_map.get(d, 0) for d in days]
-        period_display = "7 ngày gần nhất"
 
-    elif period == "month":
-        # 30 ngày gần nhất, nhóm theo ngày
-        start = today - timedelta(days=29)
-        days = [start + timedelta(days=i) for i in range(30)]
-        qs = (
-            Application.objects.filter(applied_at__date__gte=start)
-            .annotate(day=TruncDate("applied_at"))
-            .values("day")
-            .annotate(count=Count("id"))
-        )
-        counts_map = {row["day"]: row["count"] for row in qs}
-        # Hiển thị mốc ngày cách nhau 5 ngày để không bị chật
-        labels = [d.strftime("%d/%m") if i % 5 == 0 else "" for i, d in enumerate(days)]
+        if period == "week":
+            # 7 ngày: hiển thị tất cả
+            labels = [d.strftime("%d/%m") for d in days]
+        else:
+            # Tháng: nhãn thưa (cách 5 ngày) để không chật
+            labels = [d.strftime("%d/%m") if i % 5 == 0 else "" for i, d in enumerate(days)]
         data = [counts_map.get(d, 0) for d in days]
-        period_display = "30 ngày gần nhất"
 
-    else:  # year
-        # 12 tháng gần nhất
+    else:
+        # Nhóm theo tháng (cho kỳ năm)
         months = []
-        for i in range(11, -1, -1):
-            # Tháng hiện tại trừ i tháng
-            m = today.month - i
-            y = today.year
-            while m <= 0:
-                m += 12
-                y -= 1
+        y, m = start.year, start.month
+        while date(y, m, 1) <= end:
             months.append(date(y, m, 1))
+            m += 1
+            if m > 12:
+                m = 1
+                y += 1
 
         qs = (
-            Application.objects.filter(
-                applied_at__date__gte=months[0]
-            )
+            Application.objects.filter(applied_at__date__gte=start, applied_at__date__lte=end)
             .annotate(month=TruncMonth("applied_at"))
             .values("month")
             .annotate(count=Count("id"))
         )
         counts_map = {row["month"].date().replace(day=1): row["count"] for row in qs}
-        labels = [m.strftime("%m/%Y") for m in months]
-        data = [counts_map.get(m, 0) for m in months]
-        period_display = "12 tháng gần nhất"
+        labels = [mo.strftime("%m/%Y") for mo in months]
+        data   = [counts_map.get(mo, 0) for mo in months]
 
-    return labels, data, period_display
+    return labels, data
 
 
 class DashboardView(StaffRequiredMixin, TemplateView):
     template_name = "dashboard/index.html"
+
+    # ── Tính start/end từ tham số GET ────────────────────────────────────
+    def _resolve_period(self):
+        """
+        Đọc GET params, trả về (period, start, end, filter_value, period_display, error_msg).
+        Mặc định: tuần hiện tại.
+        """
+        today = timezone.localdate()
+        period = self.request.GET.get("period", "week")
+        if period not in {"week", "month", "year"}:
+            period = "week"
+
+        # Giá trị bộ lọc người dùng đã chọn (để pre-fill form)
+        filter_value = self.request.GET.get("filter_value", "").strip()
+
+        error_msg = None
+
+        if period == "week":
+            if filter_value:
+                bounds = _week_bounds(filter_value)
+                if bounds is None:
+                    error_msg = "Tuần không hợp lệ. Hiển thị tuần hiện tại."
+                    bounds = None
+            else:
+                bounds = None
+
+            if bounds is None:
+                # Mặc định: tuần hiện tại (thứ 2 → chủ nhật)
+                iso = today.isocalendar()
+                start = date.fromisocalendar(iso[0], iso[1], 1)
+                end   = date.fromisocalendar(iso[0], iso[1], 7)
+                filter_value = f"{iso[0]}-W{iso[1]:02d}"
+            else:
+                start, end = bounds
+
+            period_display = f"Tuần {start.isocalendar()[1]}/{start.year} ({start.strftime('%d/%m')} – {end.strftime('%d/%m/%Y')})"
+
+        elif period == "month":
+            if filter_value:
+                bounds = _month_bounds(filter_value)
+                if bounds is None:
+                    error_msg = "Tháng không hợp lệ. Hiển thị tháng hiện tại."
+                    bounds = None
+            else:
+                bounds = None
+
+            if bounds is None:
+                last_day = calendar.monthrange(today.year, today.month)[1]
+                start = date(today.year, today.month, 1)
+                end   = date(today.year, today.month, last_day)
+                filter_value = f"{today.year}-{today.month:02d}"
+            else:
+                start, end = bounds
+
+            period_display = f"Tháng {start.month}/{start.year}"
+
+        else:  # year
+            if filter_value:
+                bounds = _year_bounds(filter_value)
+                if bounds is None:
+                    error_msg = "Năm không hợp lệ. Hiển thị năm hiện tại."
+                    bounds = None
+            else:
+                bounds = None
+
+            if bounds is None:
+                start = date(today.year, 1, 1)
+                end   = date(today.year, 12, 31)
+                filter_value = str(today.year)
+            else:
+                start, end = bounds
+
+            period_display = f"Năm {start.year}"
+
+        return period, start, end, filter_value, period_display, error_msg
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -100,20 +208,16 @@ class DashboardView(StaffRequiredMixin, TemplateView):
         open_jobs          = JobPost.objects.filter(status=JobPost.Status.OPEN).count()
         total_applications = Application.objects.count()
 
-        # Số lượng hồ sơ theo từng trạng thái
         status_counts = {
             status: Application.objects.filter(current_status=status).count()
             for status, _ in Application.Status.choices
         }
 
-        # ── 8.1b Tỷ lệ OFFERED = (số OFFERED / tổng hồ sơ) × 100% ──────
+        # ── 8.1b Tỷ lệ OFFERED ───────────────────────────────────────────
         offered_count = status_counts.get(Application.Status.OFFERED, 0)
-        if total_applications > 0:
-            offered_rate = round(offered_count / total_applications * 100, 1)
-        else:
-            offered_rate = 0.0
+        offered_rate  = round(offered_count / total_applications * 100, 1) if total_applications > 0 else 0.0
 
-        # ── 8.1c Điểm phù hợp trung bình — chỉ hồ sơ SCORED ────────────
+        # ── 8.1c Điểm phù hợp trung bình ─────────────────────────────────
         avg_score_result = Application.objects.filter(
             scoring_status=Application.ScoringStatus.SCORED,
             similarity_score__isnull=False,
@@ -122,14 +226,14 @@ class DashboardView(StaffRequiredMixin, TemplateView):
         if avg_score is not None:
             avg_score = round(avg_score, 3)
 
-        # ── 8.1d Top 5 tin tuyển dụng có nhiều hồ sơ nhất ───────────────
+        # ── 8.1d Top 5 tin tuyển dụng ────────────────────────────────────
         top_jobs = list(
             JobPost.objects.annotate(app_count=Count("applications"))
             .filter(app_count__gt=0)
             .order_by("-app_count")[:5]
         )
 
-        # ── Màu sắc theo trạng thái ──────────────────────────────────────
+        # ── Màu sắc / CSS trạng thái ─────────────────────────────────────
         status_colors = {
             Application.Status.APPLIED:   "#6c757d",
             Application.Status.REVIEWING: "#0dcaf0",
@@ -144,41 +248,32 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             Application.Status.OFFERED:   "success",
             Application.Status.REJECTED:  "danger",
         }
-
-        # ── Danh sách rows cho template ──────────────────────────────────
         status_rows = [
-            {
-                "status": status,
-                "label":  label,
-                "count":  status_counts.get(status, 0),
-                "css":    status_css.get(status, "light"),
-            }
-            for status, label in Application.Status.choices
+            {"status": s, "label": l, "count": status_counts.get(s, 0), "css": status_css.get(s, "light")}
+            for s, l in Application.Status.choices
         ]
 
-        # ── Dữ liệu JSON cho Chart.js ────────────────────────────────────
-        status_labels_list = [label for _, label in Application.Status.choices]
+        status_labels_list = [l for _, l in Application.Status.choices]
         status_data_list   = [status_counts.get(s, 0) for s, _ in Application.Status.choices]
         status_color_list  = [status_colors.get(s, "#aaa") for s, _ in Application.Status.choices]
+        top_job_labels     = [j.title[:30] + ("…" if len(j.title) > 30 else "") for j in top_jobs]
+        top_job_data       = [j.app_count for j in top_jobs]
 
-        top_job_labels = [
-            j.title[:30] + ("…" if len(j.title) > 30 else "")
-            for j in top_jobs
-        ]
-        top_job_data = [j.app_count for j in top_jobs]
+        # ── 8.4 Thống kê theo thời gian — kỳ HR chọn ────────────────────
+        period, start, end, filter_value, period_display, error_msg = self._resolve_period()
+        time_labels, time_data = _build_time_series(period, start, end)
 
-        # ── 8.4 Thống kê theo thời gian ──────────────────────────────────
-        period = self.request.GET.get("period", "month")
-        if period not in {"week", "month", "year"}:
-            period = "month"
-        time_labels, time_data, period_display = _build_time_series(period)
+        # Tóm tắt kỳ
+        period_total    = sum(time_data)
+        period_new_jobs = JobPost.objects.filter(
+            created_at__date__gte=start, created_at__date__lte=end
+        ).count()
 
-        # Thống kê nhanh trong kỳ
-        period_total = sum(time_data)
-        period_new_jobs = self._count_new_jobs_in_period(period)
+        # Danh sách năm để dropdown (5 năm gần nhất)
+        current_year = timezone.localdate().year
+        year_choices = list(range(current_year, current_year - 5, -1))
 
         context.update({
-            # Thẻ thống kê
             "total_jobs":         total_jobs,
             "open_jobs":          open_jobs,
             "total_applications": total_applications,
@@ -187,33 +282,23 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             "avg_score":          avg_score,
             "status_rows":        status_rows,
             "top_jobs":           top_jobs,
-
-            # Chart.js — mark_safe vì đây là JSON do server tạo, không phải user input
             "chart_status_labels":  mark_safe(json.dumps(status_labels_list, ensure_ascii=False)),
             "chart_status_data":    mark_safe(json.dumps(status_data_list)),
             "chart_status_colors":  mark_safe(json.dumps(status_color_list)),
             "chart_top_job_labels": mark_safe(json.dumps(top_job_labels, ensure_ascii=False)),
             "chart_top_job_data":   mark_safe(json.dumps(top_job_data)),
-
-            # Thống kê theo thời gian
-            "period":              period,
-            "period_display":      period_display,
-            "period_total":        period_total,
-            "period_new_jobs":     period_new_jobs,
-            "chart_time_labels":   mark_safe(json.dumps(time_labels, ensure_ascii=False)),
-            "chart_time_data":     mark_safe(json.dumps(time_data)),
+            # Thời gian
+            "period":           period,
+            "filter_value":     filter_value,
+            "period_display":   period_display,
+            "period_total":     period_total,
+            "period_new_jobs":  period_new_jobs,
+            "period_start":     start,
+            "period_end":       end,
+            "time_error":       error_msg,
+            "year_choices":     year_choices,
+            "chart_time_labels": mark_safe(json.dumps(time_labels, ensure_ascii=False)),
+            "chart_time_data":   mark_safe(json.dumps(time_data)),
         })
         return context
-
-    def _count_new_jobs_in_period(self, period: str) -> int:
-        """Đếm tin tuyển dụng được tạo trong kỳ."""
-        today = timezone.localdate()
-        if period == "week":
-            start = today - timedelta(days=6)
-        elif period == "month":
-            start = today - timedelta(days=29)
-        else:
-            from datetime import date
-            start = date(today.year - 1, today.month, 1)
-        return JobPost.objects.filter(created_at__date__gte=start).count()
 
