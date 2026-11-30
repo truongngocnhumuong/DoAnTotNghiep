@@ -234,7 +234,7 @@ class AuthenticationFlowTests(TestCase):
         self.client.login(username="uvout", password="MatKhauManh123")
         self.assertEqual(self.client.get(reverse("accounts:logout")).status_code, 405)
         response = self.client.post(reverse("accounts:logout"))
-        self.assertRedirects(response, reverse("jobs:home"))
+        self.assertRedirects(response, reverse("accounts:login"))
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_admin_can_lock_and_unlock_account(self):

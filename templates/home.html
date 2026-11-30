@@ -1,35 +1,171 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Trang chủ — Hệ thống tuyển dụng{% endblock %}
 
 {% block content %}
-<section class="hero-panel p-4 p-md-5 mb-4 rounded-3">
-    <div class="row align-items-center g-4">
-        <div class="col-lg-8">
-            <p class="text-uppercase small fw-semibold mb-2 text-brand">Quy trình tuyển dụng</p>
-            <h1 class="display-6 fw-bold mb-3">Hỗ trợ sàng lọc hồ sơ và theo dõi ứng viên</h1>
-            <p class="lead mb-4">
-                Ứng viên xem tin tuyển dụng và nộp CV. Bộ phận nhân sự quản lý tin, chấm mức phù hợp CV–JD,
-                theo dõi trạng thái hồ sơ và xem thống kê tuyển dụng.
-            </p>
-            <a class="btn btn-brand btn-lg" href="{% url 'jobs:job-list' %}">Xem việc làm</a>
-            {% if not user.is_authenticated %}
-                <a class="btn btn-outline-secondary btn-lg ms-2" href="{% url 'accounts:login' %}">Đăng nhập</a>
-                <a class="btn btn-outline-secondary btn-lg ms-2" href="{% url 'accounts:register' %}">Đăng ký</a>
+
+{# ════════════ BỘ LỌC ════════════ #}
+<div class="card shadow-sm border-0 mb-4 mt-2">
+    <div class="card-body py-3">
+        <form method="get" class="row g-2 align-items-end">
+            {# Tiêu đề / vị trí #}
+            <div class="col-12 col-md-6">
+                <label class="form-label small fw-semibold mb-1">
+                    <i class="bi bi-search me-1 text-primary"></i>Tiêu đề / Vị trí
+                </label>
+                <input type="text" name="q" value="{{ q_title }}"
+                       class="form-control"
+                       placeholder="Nhập tên vị trí, phòng ban…">
+            </div>
+
+            {# Địa điểm #}
+            <div class="col-12 col-md-4">
+                <label class="form-label small fw-semibold mb-1">
+                    <i class="bi bi-geo-alt me-1 text-danger"></i>Địa điểm
+                </label>
+                <select name="location" class="form-select">
+                    <option value="">-- Tất cả địa điểm --</option>
+                    {% for loc in locations %}
+                    <option value="{{ loc }}" {% if q_location == loc %}selected{% endif %}>
+                        {{ loc }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            {# Nút tìm kiếm + xóa lọc #}
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">
+                    <i class="bi bi-search me-1"></i>Tìm
+                </button>
+                {% if q_title or q_location %}
+                <a href="{% url 'jobs:home' %}" class="btn btn-outline-secondary" title="Xóa bộ lọc">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+{# ════════════ DANH SÁCH TIN TUYỂN DỤNG ════════════ #}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <p class="text-uppercase small fw-semibold text-primary mb-0">Cơ hội việc làm</p>
+        <h2 class="h4 fw-bold mb-0">
+            Việc làm đang tuyển
+            {% if q_title or q_location %}
+            <span class="text-muted small fw-normal ms-2">
+                — kết quả lọc ({{ jobs|length }} tin)
+            </span>
             {% endif %}
-        </div>
-        <div class="col-lg-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <h2 class="h5 mb-3">Vai trò trong hệ thống</h2>
-                    <ul class="list-unstyled mb-0">
-                        <li class="mb-2"><i class="bi bi-shield-check text-brand me-2"></i>Quản trị: tài khoản và phân quyền</li>
-                        <li class="mb-2"><i class="bi bi-people text-brand me-2"></i>Nhân sự: tin tuyển dụng, Kanban, thống kê</li>
-                        <li><i class="bi bi-person-badge text-brand me-2"></i>Ứng viên: xem việc làm và nộp hồ sơ</li>
-                    </ul>
+        </h2>
+    </div>
+    <a href="{% url 'jobs:job-list' %}" class="btn btn-link text-primary fw-semibold text-decoration-none">
+        Xem tất cả <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+</div>
+
+{% if jobs %}
+<div class="row g-3 mb-4">
+    {% for job in jobs %}
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="card h-100 border shadow-sm job-card" style="transition:.15s;cursor:pointer;"
+             onclick="window.location='{% url 'jobs:job-detail' job.pk %}'">
+            <div class="card-body d-flex flex-column gap-2 pb-2">
+                {# Icon + tên vị trí #}
+                <div class="d-flex align-items-start gap-3">
+                    <div class="rounded-2 bg-primary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width:44px;height:44px;">
+                        <i class="bi bi-briefcase-fill text-primary fs-5"></i>
+                    </div>
+                    <div class="flex-grow-1 min-width-0">
+                        <h3 class="h6 fw-bold mb-0 text-truncate" title="{{ job.title }}">
+                            {{ job.title }}
+                        </h3>
+                        {% if job.department %}
+                        <div class="text-muted small text-truncate">{{ job.department }}</div>
+                        {% endif %}
+                    </div>
                 </div>
+
+                {# Hình thức + địa điểm #}
+                <div class="d-flex flex-wrap gap-2 small">
+                    {% if job.employment_type %}
+                    <span class="text-secondary">
+                        <i class="bi bi-clock me-1"></i>
+                        {% if job.employment_type == "FULL_TIME" %}Toàn thời gian
+                        {% elif job.employment_type == "PART_TIME" %}Bán thời gian
+                        {% elif job.employment_type == "CONTRACT" %}Hợp đồng
+                        {% elif job.employment_type == "INTERNSHIP" %}Thực tập
+                        {% elif job.employment_type == "REMOTE" %}Làm từ xa
+                        {% else %}{{ job.employment_type }}
+                        {% endif %}
+                    </span>
+                    {% endif %}
+                    {% if job.location %}
+                    <span class="text-secondary">
+                        <i class="bi bi-geo-alt me-1"></i>{{ job.location }}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# Footer: hạn nộp + xem chi tiết #}
+            <div class="card-footer bg-transparent border-top-0 d-flex justify-content-between align-items-center pt-0 pb-3 px-3">
+                <span class="small text-muted">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    Hạn: {{ job.deadline|date:"d/m/Y" }}
+                </span>
+                <a href="{% url 'jobs:job-detail' job.pk %}"
+                   class="btn btn-sm btn-link text-primary fw-semibold p-0 text-decoration-none"
+                   onclick="event.stopPropagation()">
+                    Xem chi tiết <i class="bi bi-arrow-right ms-1"></i>
+                </a>
             </div>
         </div>
     </div>
-</section>
+    {% endfor %}
+</div>
+
+{# Nút xem tất cả nếu có nhiều hơn 9 tin #}
+{% if total_open > 9 %}
+<div class="text-center mb-4">
+    <a href="{% url 'jobs:job-list' %}" class="btn btn-outline-primary px-4">
+        <i class="bi bi-grid me-2"></i>Xem tất cả {{ total_open }} việc làm đang tuyển
+    </a>
+</div>
+{% endif %}
+
+{% else %}
+{# Trạng thái trống #}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        {% if q_title or q_location %}
+            <i class="bi bi-search display-4 text-muted opacity-50 d-block mb-3"></i>
+            <h4 class="text-muted">Không tìm thấy việc làm phù hợp</h4>
+            <p class="text-muted mb-3">Thử thay đổi tiêu chí tìm kiếm hoặc xóa bộ lọc.</p>
+            <a href="{% url 'jobs:home' %}" class="btn btn-primary">
+                <i class="bi bi-x-circle me-1"></i>Xóa bộ lọc
+            </a>
+        {% else %}
+            <i class="bi bi-briefcase display-4 text-muted opacity-50 d-block mb-3"></i>
+            <h4 class="text-muted">Hiện chưa có tin tuyển dụng nào đang mở</h4>
+            <p class="text-muted mb-0">Hãy quay lại sau nhé!</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.job-card:hover {
+    border-color: #0d6efd !important;
+    box-shadow: 0 4px 16px rgba(13,110,253,.15) !important;
+    transform: translateY(-2px);
+}
+</style>
 {% endblock %}

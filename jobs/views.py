@@ -4,6 +4,7 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 from django.urls import reverse_lazy, reverse
+from django.utils import timezone
 
 from accounts.mixins import StaffRequiredMixin
 from .forms import JobPostForm
@@ -16,6 +17,56 @@ from .models import JobPost
 
 class HomeView(TemplateView):
     template_name = "home.html"
+
+    def get(self, request, *args, **kwargs):
+        # Tự động đóng các tin đã quá hạn trước khi hiển thị
+        JobPost.close_expired_jobs()
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        today = timezone.localdate()
+
+        # Queryset: chỉ tin OPEN chưa hết hạn
+        qs = (
+            JobPost.objects.filter(status=JobPost.Status.OPEN, deadline__gte=today)
+            .order_by("deadline", "-created_at")
+        )
+
+        # ── Bộ lọc từ GET params ──────────────────────────────────────────
+        q_title    = self.request.GET.get("q", "").strip()
+        q_location = self.request.GET.get("location", "").strip()
+
+        if q_title:
+            qs = qs.filter(
+                Q(title__icontains=q_title) | Q(department__icontains=q_title)
+            )
+        if q_location:
+            qs = qs.filter(location__icontains=q_location)
+
+        # Lấy tối đa 9 tin để hiển thị (3 hàng × 3 cột)
+        jobs = list(qs[:9])
+        total_open = JobPost.objects.filter(
+            status=JobPost.Status.OPEN, deadline__gte=today
+        ).count()
+
+        # Tập hợp địa điểm duy nhất từ các tin OPEN
+        locations = sorted(set(
+            JobPost.objects.filter(status=JobPost.Status.OPEN, deadline__gte=today)
+            .exclude(location__isnull=True).exclude(location="")
+            .values_list("location", flat=True)
+            .distinct()
+        ))
+
+        context.update({
+            "jobs":              jobs,
+            "total_open":        total_open,
+            "locations":         locations,
+            "q_title":           q_title,
+            "q_location":        q_location,
+            "today":             today,
+        })
+        return context
 
 
 # ---------------------------------------------------------------------------

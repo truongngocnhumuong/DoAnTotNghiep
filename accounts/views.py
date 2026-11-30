@@ -47,7 +47,7 @@ class RoleBasedLoginView(LoginView):
 
 class RoleBasedLogoutView(LogoutView):
     http_method_names = ["post", "options"]
-    next_page = reverse_lazy("jobs:home")
+    next_page = reverse_lazy("accounts:login")
 
 
 class UserListView(AdminRequiredMixin, ListView):
