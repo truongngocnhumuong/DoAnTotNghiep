@@ -82,14 +82,14 @@ class AuthenticationFlowTests(TestCase):
 
     def test_register_creates_hr_then_redirects_to_login(self):
         response = self.client.post(
-            reverse("accounts:register"),
+            reverse("accounts:register-hr"),
             {
                 "username": "hrmoi",
                 "email": "  HR.New@Mail.COM ",
                 "full_name": "HR Moi",
                 "password": "MatKhauManh123",
                 "confirm_password": "MatKhauManh123",
-                "role": User.Role.HR,
+                "company_name": "Cong ty HR Moi",
             },
         )
         self.assertRedirects(response, reverse("accounts:login"))
@@ -99,6 +99,7 @@ class AuthenticationFlowTests(TestCase):
         self.assertEqual(user.email, "hr.new@mail.com")
         self.assertTrue(user.is_active)
         self.assertTrue(check_password("MatKhauManh123", user.password))
+        self.assertEqual(user.company.name, "Cong ty HR Moi")
 
     def test_login_redirects_by_role(self):
         User.objects.create_user(
@@ -127,7 +128,7 @@ class AuthenticationFlowTests(TestCase):
             reverse("accounts:login"),
             {"username": "admin1", "password": "MatKhauManh123"},
         )
-        self.assertRedirects(admin_response, reverse("accounts:user-list"))
+        self.assertRedirects(admin_response, reverse("dashboard:index"))
         self.client.logout()
 
         hr_response = self.client.post(
@@ -141,7 +142,7 @@ class AuthenticationFlowTests(TestCase):
             reverse("accounts:login"),
             {"username": "uvlogin", "password": "MatKhauManh123"},
         )
-        self.assertRedirects(candidate_response, reverse("jobs:job-list"))
+        self.assertRedirects(candidate_response, reverse("jobs:home"))
 
     def test_inactive_user_cannot_login(self):
         User.objects.create_user(

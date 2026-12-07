@@ -1,7 +1,8 @@
+from urllib.parse import urlencode
+
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -9,10 +10,11 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
-from accounts.mixins import HRRequiredMixin
+from accounts.mixins import CandidateRequiredMixin, HRRequiredMixin
+from accounts.models import CandidateProfile
 from .forms import JobPostForm
-from .models import JobPost
-from .services import close_job, publish_job, reopen_job
+from .models import JobCategory, JobPost, WorkMode
+from .services import close_job, publish_job, recommend_jobs, reopen_job
 
 
 def _get_hr_company(user):
@@ -24,47 +26,110 @@ def _get_hr_company(user):
 
 
 # ---------------------------------------------------------------------------
+# Truy vấn dùng chung cho tin công khai
+# ---------------------------------------------------------------------------
+
+def open_jobs_queryset():
+    """Queryset các tin đang mở và còn nhận hồ sơ (dùng cho trang công khai).
+
+    Thỏa mãn đúng điều kiện của ``JobPost.is_open_for_applications``: tin ``OPEN``,
+    chưa hết hạn, chưa bị Admin đóng và do HR còn hoạt động (``is_active``).
+    Tin quá hạn vẫn giữ ``OPEN`` nhưng bị loại nhờ điều kiện ``deadline`` (mục 6.5).
+    """
+    return JobPost.objects.filter(
+        status=JobPost.Status.OPEN,
+        deadline__gte=timezone.localdate(),
+        admin_closed=False,
+        created_by__is_active=True,
+    )
+
+
+def _to_int(value):
+    """Chuyển tham số GET sang int; trả ``None`` nếu rỗng hoặc không hợp lệ."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return int(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def _filter_by_salary(qs, salary_min, salary_max):
+    """Lọc theo khoảng lương giao nhau; tin "Thỏa thuận" (cả hai NULL) luôn được giữ.
+
+    ``salary_min``/``salary_max`` là khoảng người dùng nhập (``None`` = không giới hạn).
+    Tin khớp khi ``[job.salary_min, job.salary_max]`` (thiếu biên coi như vô cực)
+    giao với ``[salary_min, salary_max]``.
+    """
+    # Tin "Thỏa thuận" luôn được giữ lại.
+    condition = Q(salary_min__isnull=True, salary_max__isnull=True)
+
+    overlap = None
+    if salary_max is not None:
+        # job_min (coi như -∞ nếu NULL) <= user_max
+        overlap = Q(salary_min__isnull=True) | Q(salary_min__lte=salary_max)
+    if salary_min is not None:
+        # user_min <= job_max (coi như +∞ nếu NULL)
+        part = Q(salary_max__isnull=True) | Q(salary_max__gte=salary_min)
+        overlap = part if overlap is None else (overlap & part)
+
+    if overlap is not None:
+        condition |= overlap
+    return qs.filter(condition)
+
+
+def _build_querystring(params):
+    """Ghép lại querystring hiện tại (bỏ ``page``) để phân trang giữ nguyên bộ lọc."""
+    items = [
+        (key, value)
+        for key, value in params.items()
+        if key != "page" and value not in (None, "")
+    ]
+    return urlencode(items)
+
+
+# ---------------------------------------------------------------------------
 # Views dùng chung (công khai)
 # ---------------------------------------------------------------------------
 
 class HomeView(TemplateView):
     template_name = "home.html"
 
-    def get(self, request, *args, **kwargs):
-        # Tự động đóng các tin đã quá hạn trước khi hiển thị
-        JobPost.close_expired_jobs()
-        return super().get(request, *args, **kwargs)
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         today = timezone.localdate()
 
-        # Queryset: chỉ tin OPEN chưa hết hạn
-        qs = (
-            JobPost.objects.filter(status=JobPost.Status.OPEN, deadline__gte=today)
-            .order_by("deadline", "-created_at")
+        # Chỉ tin công khai, chưa hết hạn (không tự động đóng tin quá hạn).
+        qs = open_jobs_queryset().select_related("company", "category").order_by(
+            "deadline", "-created_at"
         )
 
-        # ── Bộ lọc từ GET params ──────────────────────────────────────────
+        # ── Bộ lọc nhanh từ GET params ────────────────────────────────────
         q_title = self.request.GET.get("q", "").strip()
         q_location = self.request.GET.get("location", "").strip()
 
         if q_title:
-            qs = qs.filter(Q(title__icontains=q_title))
+            qs = qs.filter(
+                Q(title__icontains=q_title)
+                | Q(description__icontains=q_title)
+                | Q(requirements__icontains=q_title)
+                | Q(company__name__icontains=q_title)
+            )
         if q_location:
             qs = qs.filter(location__icontains=q_location)
 
         jobs = list(qs[:9])
-        total_open = JobPost.objects.filter(
-            status=JobPost.Status.OPEN, deadline__gte=today
-        ).count()
+        total_open = open_jobs_queryset().count()
 
-        locations = sorted(set(
-            JobPost.objects.filter(status=JobPost.Status.OPEN, deadline__gte=today)
-            .exclude(location__isnull=True).exclude(location="")
+        locations = sorted(
+            open_jobs_queryset()
+            .exclude(location="")
             .values_list("location", flat=True)
             .distinct()
-        ))
+        )
 
         context.update({
             "jobs": jobs,
@@ -74,75 +139,146 @@ class HomeView(TemplateView):
             "q_location": q_location,
             "today": today,
         })
+
+        # Khối "Việc làm gợi ý cho bạn" — chỉ cho Ứng viên đã đăng nhập.
+        recommended_jobs = []
+        user = self.request.user
+        if getattr(user, "is_authenticated", False) and getattr(user, "role", None) == "CANDIDATE":
+            from applications.models import Application
+            profile = CandidateProfile.objects.filter(user=user).first()
+            applied_ids = list(
+                Application.objects.filter(candidate=user).values_list(
+                    "job_post_id", flat=True
+                )
+            )
+            recommended_jobs = recommend_jobs(
+                profile, applied_job_ids=applied_ids, limit=6
+            )
+        context["recommended_jobs"] = recommended_jobs
         return context
 
 
 # ---------------------------------------------------------------------------
-# Views dành cho Candidate — chỉ thấy tin OPEN, chưa hết hạn
+# Views công khai — danh sách và chi tiết tin tuyển dụng
 # ---------------------------------------------------------------------------
 
-class JobListView(LoginRequiredMixin, ListView):
-    """Danh sách tin tuyển dụng đang mở — dành cho Candidate xem."""
+class JobListView(ListView):
+    """Danh sách tin tuyển dụng đang mở — công khai, có tìm kiếm/lọc/sắp xếp."""
+
     model = JobPost
     template_name = "jobs/job_list.html"
     context_object_name = "jobs"
-    paginate_by = 12
-
-    def get(self, request, *args, **kwargs):
-        JobPost.close_expired_jobs()
-        return super().get(request, *args, **kwargs)
+    paginate_by = 10
 
     def get_queryset(self):
         qs = (
-            JobPost.objects.filter(status=JobPost.Status.OPEN)
-            .filter(deadline__gte=timezone.localdate())
-            .order_by("deadline", "-created_at")
+            open_jobs_queryset()
+            .select_related("company", "category")
+            .order_by("-created_at")
         )
-        q = self.request.GET.get("q", "").strip()
+        params = self.request.GET
+
+        # Từ khóa: tiêu đề, mô tả, yêu cầu, tên công ty.
+        q = params.get("q", "").strip()
         if q:
-            qs = qs.filter(Q(title__icontains=q) | Q(location__icontains=q))
+            qs = qs.filter(
+                Q(title__icontains=q)
+                | Q(description__icontains=q)
+                | Q(requirements__icontains=q)
+                | Q(company__name__icontains=q)
+            )
+
+        # Danh mục.
+        category = params.get("category", "").strip()
+        if category.isdigit():
+            qs = qs.filter(category_id=int(category))
+
+        # Địa điểm.
+        location = params.get("location", "").strip()
+        if location:
+            qs = qs.filter(location__icontains=location)
+
+        # Hình thức làm việc / chế độ làm việc / cấp bậc.
+        work_mode = params.get("work_mode", "").strip()
+        if work_mode in WorkMode.values:
+            qs = qs.filter(work_mode=work_mode)
+        level = params.get("level", "").strip()
+        if level in JobPost.Level.values:
+            qs = qs.filter(level=level)
+        employment_type = params.get("employment_type", "").strip()
+        if employment_type in JobPost.EmploymentType.values:
+            qs = qs.filter(employment_type=employment_type)
+
+        # Khoảng lương.
+        salary_min = _to_int(params.get("salary_min"))
+        salary_max = _to_int(params.get("salary_max"))
+        if salary_min is not None or salary_max is not None:
+            qs = _filter_by_salary(qs, salary_min, salary_max)
+
+        # Sắp xếp.
+        sort = params.get("sort", "").strip()
+        if sort == "salary":
+            qs = qs.order_by(F("salary_max").desc(nulls_last=True), "-created_at")
+        elif sort == "deadline":
+            qs = qs.order_by("deadline", "-created_at")
+        else:
+            qs = qs.order_by("-created_at")
         return qs
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["q"] = self.request.GET.get("q", "").strip()
-        context["total_open"] = (
-            JobPost.objects.filter(status=JobPost.Status.OPEN)
-            .filter(deadline__gte=timezone.localdate())
-            .count()
-        )
+        params = self.request.GET
+        context.update({
+            "q": params.get("q", "").strip(),
+            "total_open": open_jobs_queryset().count(),
+            "categories": JobCategory.objects.filter(is_active=True),
+            "locations": sorted(
+                open_jobs_queryset()
+                .exclude(location="")
+                .values_list("location", flat=True)
+                .distinct()
+            ),
+            "employment_type_choices": JobPost.EmploymentType.choices,
+            "work_mode_choices": WorkMode.choices,
+            "level_choices": JobPost.Level.choices,
+            # Giá trị bộ lọc hiện tại để template giữ lại lựa chọn.
+            "category_filter": params.get("category", "").strip(),
+            "location_filter": params.get("location", "").strip(),
+            "work_mode_filter": params.get("work_mode", "").strip(),
+            "level_filter": params.get("level", "").strip(),
+            "employment_type_filter": params.get("employment_type", "").strip(),
+            "salary_min": params.get("salary_min", "").strip(),
+            "salary_max": params.get("salary_max", "").strip(),
+            "sort": params.get("sort", "").strip(),
+            "querystring": _build_querystring(params),
+        })
         return context
 
 
-class JobDetailView(LoginRequiredMixin, DetailView):
-    """Chi tiết tin tuyển dụng — Candidate xem, có nút nộp hồ sơ."""
+class JobDetailView(DetailView):
+    """Chi tiết tin tuyển dụng — công khai cho tin đang mở, chưa hết hạn."""
+
     model = JobPost
     template_name = "jobs/job_detail.html"
     context_object_name = "job"
 
     def get_queryset(self):
-        """Candidate chỉ xem tin OPEN; HR/Admin xem tất cả."""
-        user = self.request.user
-        if hasattr(user, "role") and user.role in ("HR", "ADMIN"):
-            return JobPost.objects.all()
-        from django.utils import timezone
-        return (
-            JobPost.objects.filter(status=JobPost.Status.OPEN)
-            .filter(deadline__gte=timezone.localdate())
-        )
+        return open_jobs_queryset().select_related("company", "category", "created_by")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
         job = self.object
+        is_candidate = getattr(user, "role", None) == "CANDIDATE"
         already_applied = False
-        if hasattr(user, "role") and user.role == "CANDIDATE":
+        if is_candidate:
             from applications.models import Application
             already_applied = Application.objects.filter(
                 job_post=job, candidate=user
             ).exists()
         context["already_applied"] = already_applied
         context["is_open"] = job.is_open_for_applications
+        context["is_candidate"] = is_candidate
         return context
 
 
@@ -385,3 +521,29 @@ class JobReopenView(JobStatusActionView):
 
     def perform_action(self, job, actor):
         reopen_job(job, actor)
+
+
+# ---------------------------------------------------------------------------
+# Việc làm gợi ý cho Candidate (Task 14.3 — FR-C5)
+# ---------------------------------------------------------------------------
+
+class RecommendedJobsView(CandidateRequiredMixin, TemplateView):
+    """Trang "Việc làm gợi ý" — chỉ dành cho Ứng viên (mixins chặn vai trò khác)."""
+
+    template_name = "jobs/recommended_jobs.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        profile = CandidateProfile.objects.filter(user=user).first()
+        from applications.models import Application
+        applied_ids = list(
+            Application.objects.filter(candidate=user).values_list(
+                "job_post_id", flat=True
+            )
+        )
+        context["recommendations"] = recommend_jobs(
+            profile, applied_job_ids=applied_ids, limit=10
+        )
+        context["has_profile"] = profile is not None
+        return context

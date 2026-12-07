@@ -310,7 +310,7 @@
                     <td class="text-muted small">{{ forloop.counter }}</td>
                     <td>
                         <div class="fw-semibold">{{ job.title }}</div>
-                        {% if job.department %}<div class="text-muted small">{{ job.department }}</div>{% endif %}
+                        {% if job.category %}<div class="text-muted small">{{ job.category.name }}</div>{% endif %}
                     </td>
                     <td class="text-center">
                         {% if job.status == "OPEN" %}

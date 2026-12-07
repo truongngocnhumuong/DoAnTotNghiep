@@ -11,6 +11,7 @@ from .views import (
     JobListView,
     JobPublishView,
     JobReopenView,
+    RecommendedJobsView,
 )
 
 app_name = "jobs"
@@ -19,8 +20,9 @@ urlpatterns = [
     # Trang chủ
     path("", HomeView.as_view(), name="home"),
 
-    # Candidate: xem tin tuyển dụng đang mở
+    # Công khai: xem tin tuyển dụng đang mở
     path("viec-lam/", JobListView.as_view(), name="job-list"),
+    path("viec-lam/goi-y/", RecommendedJobsView.as_view(), name="recommended-jobs"),
     path("viec-lam/<int:pk>/", JobDetailView.as_view(), name="job-detail"),
 
     # HR: quản lý tin tuyển dụng của công ty mình

@@ -5,7 +5,7 @@ from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import Company, User
 from jobs.models import JobPost
 
 
@@ -18,6 +18,7 @@ class JobPostModelTests(TestCase):
             full_name="Tran Thi HR",
             role=User.Role.HR,
         )
+        self.company = Company.objects.create(owner=self.hr, name="Cong ty ABC")
         self.candidate = User.objects.create_user(
             username="uv1",
             email="uv1@mail.com",
@@ -33,6 +34,7 @@ class JobPostModelTests(TestCase):
             requirements="Yeu cau",
             deadline=timezone.localdate() + timedelta(days=7),
             status=JobPost.Status.OPEN,
+            company=self.company,
             created_by=self.candidate,
         )
         with self.assertRaises(ValidationError):
@@ -45,6 +47,7 @@ class JobPostModelTests(TestCase):
             requirements="Yeu cau",
             deadline=timezone.localdate() + timedelta(days=7),
             status=JobPost.Status.OPEN,
+            company=self.company,
             created_by=self.hr,
         )
         with self.assertRaises(ProtectedError):

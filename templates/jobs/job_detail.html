@@ -19,10 +19,10 @@
             <div class="card-body">
                 <h1 class="h3 mb-2">{{ job.title }}</h1>
                 <p class="text-muted mb-3">
-                    {% if job.department %}
-                        <i class="bi bi-building me-1"></i>{{ job.department }}
+                    {% if job.category %}
+                        <i class="bi bi-tag me-1"></i>{{ job.category.name }}
                     {% endif %}
-                    {% if job.department and job.location %} · {% endif %}
+                    {% if job.category and job.location %} · {% endif %}
                     {% if job.location %}
                         <i class="bi bi-geo-alt me-1"></i>{{ job.location }}
                     {% endif %}
@@ -30,6 +30,12 @@
                         &nbsp;
                         <span class="badge bg-info text-dark">
                             {{ job.get_employment_type_display }}
+                        </span>
+                    {% endif %}
+                    {% if job.work_mode %}
+                        &nbsp;
+                        <span class="badge bg-secondary">
+                            {{ job.get_work_mode_display }}
                         </span>
                     {% endif %}
                 </p>
@@ -54,6 +60,39 @@
                 {% endif %}
             </div>
         </article>
+
+        {# --- Thông tin công ty --- #}
+        <div class="card shadow-sm border-0 mt-4">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-building me-2 text-primary"></i>Thông tin công ty
+            </div>
+            <div class="card-body">
+                <h3 class="h6 fw-bold mb-2">{{ job.company.name }}</h3>
+                <ul class="list-unstyled small text-muted mb-3">
+                    {% if job.company.address or job.company.city %}
+                    <li class="mb-1">
+                        <i class="bi bi-geo-alt me-2"></i>
+                        {{ job.company.address }}{% if job.company.address and job.company.city %}, {% endif %}{{ job.company.city }}
+                    </li>
+                    {% endif %}
+                    {% if job.company.website %}
+                    <li class="mb-1">
+                        <i class="bi bi-globe me-2"></i>
+                        <a href="{{ job.company.website }}" target="_blank" rel="noopener">{{ job.company.website }}</a>
+                    </li>
+                    {% endif %}
+                    {% if job.company.contact_email %}
+                    <li class="mb-1">
+                        <i class="bi bi-envelope me-2"></i>
+                        <a href="mailto:{{ job.company.contact_email }}">{{ job.company.contact_email }}</a>
+                    </li>
+                    {% endif %}
+                </ul>
+                {% if job.company.description %}
+                <div class="preserve-lines small">{{ job.company.description }}</div>
+                {% endif %}
+            </div>
+        </div>
     </div>
 
     {# ======================== CỘT PHẢI — Tóm tắt & Nộp hồ sơ ======================== #}
@@ -65,10 +104,10 @@
                 <i class="bi bi-info-circle me-2 text-primary"></i>Thông tin tuyển dụng
             </div>
             <ul class="list-group list-group-flush">
-                {% if job.department %}
+                {% if job.category %}
                 <li class="list-group-item d-flex justify-content-between align-items-center">
-                    <span class="text-muted small">Phòng ban</span>
-                    <span class="small fw-medium">{{ job.department }}</span>
+                    <span class="text-muted small">Danh mục</span>
+                    <span class="small fw-medium">{{ job.category.name }}</span>
                 </li>
                 {% endif %}
                 {% if job.location %}
@@ -77,12 +116,30 @@
                     <span class="small fw-medium">{{ job.location }}</span>
                 </li>
                 {% endif %}
-                {% if job.employment_type %}
                 <li class="list-group-item d-flex justify-content-between align-items-center">
                     <span class="text-muted small">Hình thức</span>
                     <span class="small fw-medium">{{ job.get_employment_type_display }}</span>
                 </li>
-                {% endif %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span class="text-muted small">Chế độ làm việc</span>
+                    <span class="small fw-medium">{{ job.get_work_mode_display }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span class="text-muted small">Cấp bậc</span>
+                    <span class="small fw-medium">{{ job.get_level_display }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span class="text-muted small">Kinh nghiệm</span>
+                    <span class="small fw-medium">{{ job.experience_years }} năm</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span class="text-muted small">Chỉ tiêu</span>
+                    <span class="small fw-medium">{{ job.headcount }} người</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span class="text-muted small">Mức lương</span>
+                    <span class="small fw-medium text-success">{{ job.salary_display }}</span>
+                </li>
                 <li class="list-group-item d-flex justify-content-between align-items-center">
                     <span class="text-muted small">Hạn nộp</span>
                     <span class="small fw-medium {% if not is_open %}text-danger{% endif %}">
@@ -104,17 +161,7 @@
         <div class="card shadow-sm border-0">
             <div class="card-body text-center">
 
-                {% if not user.is_authenticated %}
-                    {# Chưa đăng nhập #}
-                    <p class="text-muted mb-3">
-                        Đăng nhập để nộp hồ sơ ứng tuyển vị trí này.
-                    </p>
-                    <a href="{% url 'accounts:login' %}?next={{ request.path }}"
-                       class="btn btn-primary w-100">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập để ứng tuyển
-                    </a>
-
-                {% elif user.role == "CANDIDATE" %}
+                {% if is_candidate %}
                     {# Ứng viên #}
                     {% if not is_open %}
                         <div class="alert alert-warning mb-0">
@@ -144,18 +191,28 @@
                     {% endif %}
 
                 {% else %}
-                    {# HR / Admin — chỉ xem, không nộp #}
-                    <p class="text-muted small mb-0">
-                        <i class="bi bi-eye me-1"></i>
-                        Bạn đang xem với vai trò <strong>{{ user.get_role_display }}</strong>.
+                    {# Khách / HR / Admin — chỉ dành cho Ứng viên #}
+                    <button type="button" class="btn btn-secondary w-100" disabled>
+                        <i class="bi bi-lock me-1"></i>Nộp hồ sơ ứng tuyển
+                    </button>
+                    <p class="text-muted small mt-2 mb-0">
+                        <i class="bi bi-info-circle me-1"></i>Dành cho ứng viên.
                     </p>
-                    <a href="{% url 'jobs:hr-job-detail' job.pk %}"
-                       class="btn btn-outline-secondary btn-sm mt-2">
-                        <i class="bi bi-gear me-1"></i>Quản lý tin này
-                    </a>
+                    {% if not user.is_authenticated %}
+                        <p class="small mt-2 mb-0">
+                            <a href="{% url 'accounts:login' %}?next={{ request.path }}">Đăng nhập</a>
+                            với tài khoản Ứng viên để ứng tuyển.
+                        </p>
+                    {% endif %}
                 {% endif %}
 
             </div>
+        </div>
+
+        {# --- Cảnh báo phí tuyển dụng --- #}
+        <div class="alert alert-danger mt-3 mb-0 small" role="alert">
+            <i class="bi bi-shield-exclamation me-1"></i>
+            <strong>Không nộp bất kỳ khoản phí tuyển dụng nào.</strong>
         </div>
 
     </div>{# /col-lg-4 #}

@@ -22,6 +22,107 @@ from notifications.services import AuditAction, audit
 from .models import JobPost
 
 
+# ════════════════════════════════════════════════════════════════════════════
+# SubTask 14.3 — Gợi ý việc làm cho Ứng viên (FR-C5, spec.md mục 6.6)
+# ════════════════════════════════════════════════════════════════════════════
+
+
+def _preferred_skills(profile):
+    """Tách danh sách kỹ năng ưu tiên từ hồ sơ (bỏ phần tử rỗng)."""
+    if profile is None or not profile.skills:
+        return []
+    return [skill.strip() for skill in profile.skills.split(",") if skill.strip()]
+
+
+def _score_job(job, profile, skills):
+    """Tính điểm phù hợp của một tin với hồ sơ theo công thức spec.md mục 6.6.
+
+    Trả về cặp ``(điểm, khớp_sở_thích)``. ``khớp_sở_thích`` là True khi tin khớp
+    danh mục, địa điểm hoặc hình thức làm việc (dùng để gắn nhãn "Phù hợp sở thích").
+    """
+    score = 0
+    is_match = False
+
+    # 3 · [job.category == profile.preferred_category]
+    if job.category_id == profile.preferred_category_id:
+        score += 3
+        is_match = True
+
+    # 2 · [preferred_location khác rỗng và nằm trong job.location]
+    preferred_location = (profile.preferred_location or "").strip().lower()
+    job_location = (job.location or "").lower()
+    if preferred_location and preferred_location in job_location:
+        score += 2
+        is_match = True
+
+    # 2 · [job.work_mode == profile.preferred_work_mode]
+    if profile.preferred_work_mode and job.work_mode == profile.preferred_work_mode:
+        score += 2
+        is_match = True
+
+    # 2 · [desired_position khác rỗng và nằm trong job.title]
+    desired_position = (profile.desired_position or "").strip().lower()
+    if desired_position and desired_position in (job.title or "").lower():
+        score += 2
+
+    # min(5, số kỹ năng xuất hiện trong job.title + job.requirements)
+    haystack = f"{job.title or ''} {job.requirements or ''}".lower()
+    skill_hits = sum(1 for skill in skills if skill.lower() in haystack)
+    score += min(5, skill_hits)
+
+    return score, is_match
+
+
+def recommend_jobs(profile, applied_job_ids=None, limit=10):
+    """Gợi ý việc làm cho Ứng viên theo đúng công thức ở spec.md mục 6.6.
+
+    Chỉ xét các tin đang mở (thỏa ``is_open_for_applications``) và chưa bị ứng viên
+    nộp (loại các ``pk`` trong ``applied_job_ids``). Với mỗi tin tính điểm:
+
+        điểm = 3·[category] + 2·[địa điểm] + 2·[hình thức]
+             + 2·[vị trí mong muốn] + min(5, số kỹ năng khớp)
+
+    Lấy tối đa ``limit`` tin có điểm > 0, sắp giảm dần theo điểm (hòa thì tin mới
+    hơn đứng trước). Nếu ``profile`` là None/trống hoặc không tin nào có điểm > 0
+    thì trả về các tin mới nhất (tối đa ``limit``) và KHÔNG gắn nhãn.
+
+    Trả về danh sách dict ``{"job": JobPost, "score": int, "is_match": bool}``.
+    """
+    # Import muộn để tránh vòng lặp import giữa services và views.
+    from .views import open_jobs_queryset
+
+    qs = open_jobs_queryset().select_related("category").order_by("-created_at")
+    if applied_job_ids:
+        qs = qs.exclude(pk__in=list(applied_job_ids))
+
+    skills = _preferred_skills(profile)
+
+    # Hồ sơ trống → trả tin mới nhất, không nhãn.
+    profile_is_empty = profile is None or (
+        profile.preferred_category_id is None
+        and not (profile.preferred_location or "").strip()
+        and not (profile.preferred_work_mode or "").strip()
+        and not (profile.desired_position or "").strip()
+        and not skills
+    )
+    if profile_is_empty:
+        return [{"job": job, "score": 0, "is_match": False} for job in qs[:limit]]
+
+    scored = []
+    for job in qs:
+        score, is_match = _score_job(job, profile, skills)
+        if score > 0:
+            scored.append({"job": job, "score": score, "is_match": is_match})
+
+    # Không tin nào đạt điểm → tin mới nhất, không nhãn.
+    if not scored:
+        return [{"job": job, "score": 0, "is_match": False} for job in qs[:limit]]
+
+    # Sắp giảm dần theo điểm; sort ổn định giữ thứ tự -created_at khi hòa điểm.
+    scored.sort(key=lambda item: item["score"], reverse=True)
+    return scored[:limit]
+
+
 def _ensure_deadline_not_passed(job):
     """Hạn nộp phải không nằm trong quá khứ khi mở/đăng tin."""
     if job.deadline and job.deadline < timezone.localdate():

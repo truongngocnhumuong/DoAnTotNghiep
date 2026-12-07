@@ -51,33 +51,107 @@
                     <dt class="col-sm-4 text-muted">Ngày nộp</dt>
                     <dd class="col-sm-8">{{ application.applied_at|date:"d/m/Y H:i" }}</dd>
 
+                    <dt class="col-sm-4 text-muted">Cập nhật gần nhất</dt>
+                    <dd class="col-sm-8">{{ application.updated_at|date:"d/m/Y H:i" }}</dd>
+
                     <dt class="col-sm-4 text-muted">Trạng thái hồ sơ</dt>
                     <dd class="col-sm-8">
-                        {% if application.current_status == "APPLIED" %}
-                            <span class="badge bg-secondary">Đã nộp</span>
-                        {% elif application.current_status == "REVIEWING" %}
-                            <span class="badge bg-info text-dark">Đang xét</span>
-                        {% elif application.current_status == "INTERVIEW" %}
-                            <span class="badge bg-primary">Phỏng vấn</span>
-                        {% elif application.current_status == "OFFERED" %}
-                            <span class="badge bg-success">Đề nghị nhận việc</span>
-                        {% elif application.current_status == "REJECTED" %}
-                            <span class="badge bg-danger">Từ chối</span>
-                        {% endif %}
+                        <span class="badge
+                            {% if application.current_status == 'APPLIED' %}bg-secondary
+                            {% elif application.current_status == 'REVIEWING' %}bg-info text-dark
+                            {% elif application.current_status == 'INTERVIEW' %}bg-primary
+                            {% elif application.current_status == 'OFFERED' %}bg-success
+                            {% elif application.current_status == 'REJECTED' %}bg-danger
+                            {% elif application.current_status == 'WITHDRAWN' %}bg-dark
+                            {% else %}bg-light text-dark{% endif %}">
+                            {{ application.get_current_status_display }}
+                        </span>
                     </dd>
 
-                    <dt class="col-sm-4 text-muted">Tệp CV</dt>
+                    <dt class="col-sm-4 text-muted">CV đã nộp</dt>
                     <dd class="col-sm-8">
                         <i class="bi bi-file-earmark-text me-1 text-primary"></i>
-                        {{ application.cv_original_name }}
+                        {{ application.cv.title }}
+                        <span class="text-muted small">({{ application.cv.original_name }})</span>
                         <a href="{% url 'applications:cv-download' application.pk %}"
                            class="btn btn-sm btn-outline-primary ms-2">
                             <i class="bi bi-download me-1"></i>Tải về
                         </a>
                     </dd>
                 </dl>
+
+                {# Nút rút hồ sơ — chỉ Ứng viên, khi còn rút được #}
+                {% if can_withdraw %}
+                <div class="mt-3 pt-3 border-top">
+                    <a href="{% url 'applications:withdraw' application.pk %}"
+                       class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-x-circle me-1"></i>Rút hồ sơ ứng tuyển
+                    </a>
+                </div>
+                {% endif %}
             </div>
         </div>
+
+        {# Hồ sơ ứng viên — chỉ HR/Admin xem #}
+        {% if candidate_profile %}
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-person-vcard me-2 text-primary"></i>Hồ sơ ứng viên
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Vị trí mong muốn</dt>
+                    <dd class="col-sm-8">{{ candidate_profile.desired_position|default:"—" }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Học vấn</dt>
+                    <dd class="col-sm-8">{{ candidate_profile.education|default:"—" }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Kinh nghiệm</dt>
+                    <dd class="col-sm-8">
+                        {{ candidate_profile.experience|default:"—" }}
+                        {% if candidate_profile.experience_years is not None %}
+                            <div class="text-muted small">{{ candidate_profile.experience_years }} năm kinh nghiệm</div>
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">Kỹ năng</dt>
+                    <dd class="col-sm-8">
+                        {% if candidate_profile.skill_list %}
+                            {% for skill in candidate_profile.skill_list %}
+                                <span class="badge bg-light text-dark border me-1">{{ skill }}</span>
+                            {% endfor %}
+                        {% else %}—{% endif %}
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">Lương mong muốn</dt>
+                    <dd class="col-sm-8">{{ candidate_profile.expected_salary|default:"—" }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Khu vực sinh sống</dt>
+                    <dd class="col-sm-8">{{ candidate_profile.living_area|default:"—" }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Ưu tiên</dt>
+                    <dd class="col-sm-8">
+                        {% if candidate_profile.preferred_category %}
+                            <span class="badge bg-light text-dark border">
+                                <i class="bi bi-tag me-1"></i>{{ candidate_profile.preferred_category.name }}
+                            </span>
+                        {% endif %}
+                        {% if candidate_profile.preferred_work_mode %}
+                            <span class="badge bg-light text-dark border">
+                                <i class="bi bi-briefcase me-1"></i>{{ candidate_profile.get_preferred_work_mode_display }}
+                            </span>
+                        {% endif %}
+                        {% if candidate_profile.preferred_location %}
+                            <span class="badge bg-light text-dark border">
+                                <i class="bi bi-geo-alt me-1"></i>{{ candidate_profile.preferred_location }}
+                            </span>
+                        {% endif %}
+                        {% if not candidate_profile.preferred_category and not candidate_profile.preferred_work_mode and not candidate_profile.preferred_location %}—{% endif %}
+                    </dd>
+                </dl>
+            </div>
+        </div>
+        {% endif %}
 
         {# Lịch sử trạng thái #}
         <div class="card shadow-sm border-0 mb-3">
@@ -103,11 +177,13 @@
                                     {% elif history.to_status == 'INTERVIEW' %}bg-primary
                                     {% elif history.to_status == 'OFFERED' %}bg-success
                                     {% elif history.to_status == 'REJECTED' %}bg-danger
+                                    {% elif history.to_status == 'WITHDRAWN' %}bg-dark
                                     {% else %}bg-light text-dark{% endif %}">
                                     {{ history.get_to_status_display }}
                                 </span>
                                 <span class="text-muted small ms-2">
                                     bởi {{ history.changed_by.full_name }}
+                                    ({{ history.changed_by.get_role_display }})
                                 </span>
                                 {% if history.note %}
                                 <div class="text-muted small mt-1 ms-1">
@@ -128,7 +204,7 @@
             </div>
         </div>
 
-        {# Phản hồi từ HR — Candidate nhìn thấy được #}
+        {# Phản hồi từ HR — Ứng viên nhìn thấy được #}
         {% if public_notes %}
         <div class="card shadow-sm mb-3 border-info">
             <div class="card-header bg-info bg-opacity-10 fw-semibold">
@@ -156,15 +232,14 @@
         </div>
         {% endif %}
 
-        {# Ghi chú phỏng vấn — chỉ HR/Admin mới thấy #}
-        {% if is_hr_or_admin %}
+        {# Ghi chú phỏng vấn — chỉ HR được xem/thêm #}
+        {% if can_manage %}
         <div class="card shadow-sm border-0 mb-3">
             <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-journal-text me-2 text-primary"></i>Ghi chú phỏng vấn</span>
                 <span class="badge bg-primary rounded-pill">{{ interview_notes|length }}</span>
             </div>
             <div class="card-body">
-                {# Danh sách ghi chú hiện có #}
                 {% if interview_notes %}
                 <div class="mb-3">
                     {% for note in interview_notes %}
@@ -252,8 +327,7 @@
                 <div class="flex-grow-1">
                     <div class="fw-semibold small">Khôi phục hồ sơ từ chối nhầm</div>
                     <div class="text-muted small">
-                        Chuyển hồ sơ từ <strong>Từ chối</strong> về <strong>Đang xét</strong>
-                        kèm bản ghi lịch sử.
+                        Chuyển hồ sơ về trạng thái trước khi bị từ chối kèm bản ghi lịch sử.
                     </div>
                 </div>
                 <a href="{% url 'applications:restore-rejected' application.pk %}"
@@ -302,6 +376,8 @@
                 {% elif application.scoring_status == "SCORING_FAILED" %}
                     <i class="bi bi-x-circle display-6 text-danger d-block mb-2"></i>
                     <p class="text-danger mb-0 small">Lỗi trong quá trình chấm điểm.</p>
+                {% else %}
+                    <p class="text-muted mb-0 small">Chưa có kết quả chấm điểm.</p>
                 {% endif %}
             </div>
         </div>
@@ -312,10 +388,10 @@
                 <i class="bi bi-briefcase me-2 text-primary"></i>Thông tin tuyển dụng
             </div>
             <ul class="list-group list-group-flush">
-                {% if application.job_post.department %}
+                {% if application.job_post.category %}
                 <li class="list-group-item d-flex justify-content-between">
-                    <span class="text-muted small">Phòng ban</span>
-                    <span class="small">{{ application.job_post.department }}</span>
+                    <span class="text-muted small">Danh mục</span>
+                    <span class="small">{{ application.job_post.category.name }}</span>
                 </li>
                 {% endif %}
                 {% if application.job_post.location %}

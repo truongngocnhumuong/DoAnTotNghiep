@@ -33,15 +33,15 @@
 3. Nhiều CV (FR-C3)
 - [x] Tải lên, đặt tên, đặt mặc định, tải xuống, xóa CV; chặn quá 5 CV; không xóa CV đã dùng
 4. Tìm kiếm, lọc, xem chi tiết việc IT (FR-C4)
-- [ ] Xem danh sách và chi tiết việc làm không cần đăng nhập; chỉ thấy tin `OPEN`, chưa hết hạn, chưa bị Admin đóng, HR còn hoạt động
-- [ ] Tìm theo từ khóa; lọc danh mục IT, địa điểm, hình thức, cấp bậc, loại hợp đồng, lương; sắp xếp; phân trang
-- [ ] Chi tiết tin đủ thông tin, có thông tin công ty và cảnh báo không nộp phí tuyển dụng
+- [x] Xem danh sách và chi tiết việc làm không cần đăng nhập; chỉ thấy tin `OPEN`, chưa hết hạn, chưa bị Admin đóng, HR còn hoạt động
+- [x] Tìm theo từ khóa; lọc danh mục IT, địa điểm, hình thức, cấp bậc, loại hợp đồng, lương; sắp xếp; phân trang
+- [x] Chi tiết tin đủ thông tin, có thông tin công ty và cảnh báo không nộp phí tuyển dụng
 5. Gợi ý việc làm (FR-C5)
-- [ ] Gợi ý theo công thức điểm (danh mục, địa điểm, hình thức, vị trí mong muốn, kỹ năng); nhãn “Phù hợp sở thích”; không gợi ý tin đã nộp; hồ sơ trống thì hiển thị tin mới nhất
+- [x] Gợi ý theo công thức điểm (danh mục, địa điểm, hình thức, vị trí mong muốn, kỹ năng); nhãn “Phù hợp sở thích”; không gợi ý tin đã nộp; hồ sơ trống thì hiển thị tin mới nhất
 6. Nộp CV, theo dõi trạng thái (FR-C6)
-- [ ] Nộp hồ sơ bằng CV đã chọn; không nộp trùng; tạo lịch sử `APPLIED` với `changed_by` là Ứng viên
-- [ ] Theo dõi trạng thái và lịch sử; chỉ thấy hồ sơ của mình (kể cả khi đoán URL)
-- [ ] Rút hồ sơ khi `APPLIED`/`REVIEWING` (có xác nhận); không nộp lại tin đã rút
+- [x] Nộp hồ sơ bằng CV đã chọn; không nộp trùng; tạo lịch sử `APPLIED` với `changed_by` là Ứng viên
+- [x] Theo dõi trạng thái và lịch sử; chỉ thấy hồ sơ của mình (kể cả khi đoán URL)
+- [x] Rút hồ sơ khi `APPLIED`/`REVIEWING` (có xác nhận); không nộp lại tin đã rút
 7. Lịch phỏng vấn (FR-C7)
 - [ ] Xem danh sách lịch phỏng vấn của mình; xác nhận lịch; đề nghị đổi lịch kèm giờ đề xuất và lý do (tối đa 2 lần)
 - [ ] Chỉ xem ghi chú phỏng vấn có bật hiển thị cho ứng viên
@@ -59,11 +59,11 @@
 - [x] Danh sách/chi tiết tin hiển thị số hồ sơ (không tính `WITHDRAWN`), chỉ tiêu, `OFFERED/headcount`, hạn nộp, số ngày còn lại
 - [x] Cảnh báo tin sắp hết hạn (≤ 3 ngày), đã hết hạn, đã đủ chỉ tiêu (chỉ cảnh báo, không tự đóng)
 4. Tiếp nhận, xem CV, đánh giá hồ sơ (FR-H4)
-- [ ] Danh sách hồ sơ theo tin và toàn công ty, kèm điểm, thứ hạng, trạng thái chấm; lọc theo trạng thái; hồ sơ lỗi hiển thị trạng thái lỗi, không hiện điểm 0
-- [ ] Xem CV, nội dung trích xuất, hồ sơ cá nhân ứng viên, lịch sử trạng thái, ghi chú
+- [x] Danh sách hồ sơ theo tin và toàn công ty, kèm điểm, thứ hạng, trạng thái chấm; lọc theo trạng thái; hồ sơ lỗi hiển thị trạng thái lỗi, không hiện điểm 0
+- [x] Xem CV, nội dung trích xuất, hồ sơ cá nhân ứng viên, lịch sử trạng thái, ghi chú
 5. Trạng thái sàng lọc, phỏng vấn, trúng tuyển (FR-H5)
-- [ ] Kanban 5 cột; hồ sơ `WITHDRAWN` không hiện; mỗi lần kéo thả sinh đúng một lịch sử với `changed_by` là HR
-- [ ] Từ chối và khôi phục `REJECTED` qua thao tác riêng có xác nhận
+- [x] Kanban 5 cột; hồ sơ `WITHDRAWN` không hiện; mỗi lần kéo thả sinh đúng một lịch sử với `changed_by` là HR
+- [x] Từ chối và khôi phục `REJECTED` qua thao tác riêng có xác nhận
 6. Lịch phỏng vấn, ghi chú, kết quả (FR-H6)
 - [ ] Tạo, sửa, hủy lịch; xử lý đề nghị đổi lịch (chấp nhận, đề xuất giờ khác, hủy); đánh dấu hoàn thành
 - [ ] Đặt lịch từ `REVIEWING` tự chuyển `INTERVIEW` và ghi lịch sử; hồ sơ `REJECTED` hủy lịch đang hoạt động

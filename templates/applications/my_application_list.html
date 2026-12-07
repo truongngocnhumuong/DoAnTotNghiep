@@ -16,15 +16,16 @@
     </a>
 </div>
 
-{% if applications %}
+{% if rows %}
 <div class="row g-3">
-    {% for app in applications %}
+    {% for row in rows %}
+    {% with app=row.app %}
     <div class="col-12">
         <div class="card shadow-sm border-0 h-100">
             <div class="card-body">
                 <div class="row align-items-center g-3">
 
-                    {# Tên vị trí #}
+                    {# Tên vị trí + địa điểm + danh mục #}
                     <div class="col-md-5">
                         <h2 class="h6 mb-1 fw-semibold">
                             <a href="{% url 'applications:application-detail' app.pk %}"
@@ -33,8 +34,8 @@
                             </a>
                         </h2>
                         <p class="text-muted small mb-0">
-                            {% if app.job_post.department %}
-                                <i class="bi bi-building me-1"></i>{{ app.job_post.department }}
+                            {% if app.job_post.category %}
+                                <i class="bi bi-tag me-1"></i>{{ app.job_post.category.name }}
                             {% endif %}
                             {% if app.job_post.location %}
                                 · <i class="bi bi-geo-alt me-1"></i>{{ app.job_post.location }}
@@ -44,19 +45,10 @@
 
                     {# Trạng thái hồ sơ #}
                     <div class="col-md-2 text-md-center">
-                        {% if app.current_status == "APPLIED" %}
-                            <span class="badge bg-secondary">Đã nộp</span>
-                        {% elif app.current_status == "REVIEWING" %}
-                            <span class="badge bg-info text-dark">Đang xét</span>
-                        {% elif app.current_status == "INTERVIEW" %}
-                            <span class="badge bg-primary">Phỏng vấn</span>
-                        {% elif app.current_status == "OFFERED" %}
-                            <span class="badge bg-success">Đề nghị nhận việc</span>
-                        {% elif app.current_status == "REJECTED" %}
-                            <span class="badge bg-danger">Từ chối</span>
-                        {% else %}
-                            <span class="badge bg-light text-dark">{{ app.current_status }}</span>
-                        {% endif %}
+                        <span class="badge bg-{{ row.badge_color }}
+                            {% if row.badge_color == 'info' or row.badge_color == 'warning' %}text-dark{% endif %}">
+                            {{ app.get_current_status_display }}
+                        </span>
                     </div>
 
                     {# Chấm điểm #}
@@ -87,10 +79,13 @@
                         {% endif %}
                     </div>
 
-                    {# Ngày nộp #}
+                    {# Ngày nộp + cập nhật #}
                     <div class="col-md-2 text-md-center">
                         <div class="small text-muted">Ngày nộp</div>
                         <div class="small fw-medium">{{ app.applied_at|date:"d/m/Y" }}</div>
+                        <div class="text-muted" style="font-size:.75rem;">
+                            Cập nhật {{ app.updated_at|date:"d/m/Y H:i" }}
+                        </div>
                     </div>
 
                     {# Hành động #}
@@ -114,6 +109,14 @@
                                         <i class="bi bi-download me-2"></i>Tải CV
                                     </a>
                                 </li>
+                                {% if row.can_withdraw %}
+                                <li>
+                                    <a class="dropdown-item text-danger"
+                                       href="{% url 'applications:withdraw' app.pk %}">
+                                        <i class="bi bi-x-circle me-2"></i>Rút hồ sơ
+                                    </a>
+                                </li>
+                                {% endif %}
                             </ul>
                         </div>
                     </div>
@@ -122,6 +125,7 @@
             </div>
         </div>
     </div>
+    {% endwith %}
     {% endfor %}
 </div>
 

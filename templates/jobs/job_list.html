@@ -13,25 +13,94 @@
     </div>
 </div>
 
-{# --- Form tìm kiếm --- #}
-<form method="get" class="mb-4">
-    <div class="input-group">
-        <input
-            type="search"
-            name="q"
-            value="{{ q }}"
-            class="form-control"
-            placeholder="Tìm theo tiêu đề, phòng ban, địa điểm…"
-            aria-label="Tìm kiếm tin tuyển dụng"
-        >
-        <button class="btn btn-primary" type="submit">
-            <i class="bi bi-search me-1"></i>Tìm kiếm
-        </button>
-        {% if q %}
-        <a href="{% url 'jobs:job-list' %}" class="btn btn-outline-secondary">
-            <i class="bi bi-x-lg me-1"></i>Xóa bộ lọc
-        </a>
-        {% endif %}
+{# --- Bộ lọc & sắp xếp --- #}
+<form method="get" class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        {# Hàng 1: từ khóa + sắp xếp #}
+        <div class="row g-2 align-items-end mb-2">
+            <div class="col-12 col-md-8">
+                <label class="form-label small fw-semibold mb-1">Từ khóa</label>
+                <input type="search" name="q" value="{{ q }}" class="form-control"
+                       placeholder="Vị trí, công nghệ, tên công ty…">
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label small fw-semibold mb-1">Sắp xếp</label>
+                <select name="sort" class="form-select">
+                    <option value="" {% if not sort %}selected{% endif %}>Mới nhất</option>
+                    <option value="salary" {% if sort == "salary" %}selected{% endif %}>Lương cao nhất</option>
+                    <option value="deadline" {% if sort == "deadline" %}selected{% endif %}>Hạn nộp gần nhất</option>
+                </select>
+            </div>
+        </div>
+
+        {# Hàng 2: danh mục, địa điểm, hình thức, chế độ, cấp bậc #}
+        <div class="row g-2 align-items-end mb-2">
+            <div class="col-6 col-md-4 col-lg">
+                <label class="form-label small fw-semibold mb-1">Danh mục</label>
+                <select name="category" class="form-select">
+                    <option value="">Tất cả danh mục</option>
+                    {% for c in categories %}
+                    <option value="{{ c.pk }}" {% if category_filter == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg">
+                <label class="form-label small fw-semibold mb-1">Địa điểm</label>
+                <select name="location" class="form-select">
+                    <option value="">Tất cả địa điểm</option>
+                    {% for loc in locations %}
+                    <option value="{{ loc }}" {% if location_filter == loc %}selected{% endif %}>{{ loc }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg">
+                <label class="form-label small fw-semibold mb-1">Hình thức</label>
+                <select name="employment_type" class="form-select">
+                    <option value="">Tất cả</option>
+                    {% for value, label in employment_type_choices %}
+                    <option value="{{ value }}" {% if employment_type_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg">
+                <label class="form-label small fw-semibold mb-1">Chế độ làm việc</label>
+                <select name="work_mode" class="form-select">
+                    <option value="">Tất cả</option>
+                    {% for value, label in work_mode_choices %}
+                    <option value="{{ value }}" {% if work_mode_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-lg">
+                <label class="form-label small fw-semibold mb-1">Cấp bậc</label>
+                <select name="level" class="form-select">
+                    <option value="">Tất cả</option>
+                    {% for value, label in level_choices %}
+                    <option value="{{ value }}" {% if level_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        {# Hàng 3: khoảng lương + nút #}
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">Lương từ (triệu)</label>
+                <input type="number" min="0" name="salary_min" value="{{ salary_min }}" class="form-control">
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label class="form-label small fw-semibold mb-1">Đến (triệu)</label>
+                <input type="number" min="0" name="salary_max" value="{{ salary_max }}" class="form-control">
+            </div>
+            <div class="col-12 col-md-6 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">
+                    <i class="bi bi-funnel me-1"></i>Lọc
+                </button>
+                <a href="{% url 'jobs:job-list' %}" class="btn btn-outline-secondary" title="Xóa bộ lọc">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </div>
     </div>
 </form>
 
@@ -56,27 +125,30 @@
                         </a>
                     </h2>
 
-                    {# Phòng ban & địa điểm #}
+                    {# Danh mục & địa điểm #}
                     <p class="text-muted small mb-2">
-                        {% if job.department %}
-                            <i class="bi bi-building me-1"></i>{{ job.department }}
+                        {% if job.category %}
+                            <i class="bi bi-tag me-1"></i>{{ job.category.name }}
                         {% endif %}
-                        {% if job.department and job.location %} · {% endif %}
+                        {% if job.category and job.location %} · {% endif %}
                         {% if job.location %}
                             <i class="bi bi-geo-alt me-1"></i>{{ job.location }}
                         {% endif %}
                     </p>
 
-                    {# Badge hình thức làm việc #}
-                    {% if job.employment_type %}
-                    <div class="mb-2">
-                        <span class="badge bg-info text-dark">
-                            {{ job.get_employment_type_display }}
-                        </span>
+                    {# Badge hình thức, chế độ, cấp bậc #}
+                    <div class="mb-2 d-flex flex-wrap gap-1">
+                        <span class="badge bg-info text-dark">{{ job.get_employment_type_display }}</span>
+                        <span class="badge bg-secondary">{{ job.get_work_mode_display }}</span>
+                        <span class="badge bg-light text-dark border">{{ job.get_level_display }}</span>
                     </div>
-                    {% endif %}
 
-                    {# Hạn nộp & ngày còn lại #}
+                    {# Lương #}
+                    <p class="small text-success fw-medium mb-2">
+                        <i class="bi bi-cash-coin me-1"></i>{{ job.salary_display }}
+                    </p>
+
+                    {# Hạn nộp #}
                     <p class="small mb-0 mt-auto">
                         <i class="bi bi-calendar-event me-1"></i>
                         Hạn nộp: <strong>{{ job.deadline|date:"d/m/Y" }}</strong>
@@ -93,13 +165,13 @@
         {% endfor %}
     </div>
 
-    {# --- Phân trang --- #}
+    {# --- Phân trang (giữ nguyên mọi tham số lọc) --- #}
     {% if is_paginated %}
     <nav aria-label="Phân trang tin tuyển dụng" class="mt-4">
         <ul class="pagination justify-content-center">
             {% if page_obj.has_previous %}
             <li class="page-item">
-                <a class="page-link" href="?{% if q %}q={{ q }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                <a class="page-link" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
                     &laquo; Trước
                 </a>
             </li>
@@ -114,14 +186,14 @@
                     </li>
                 {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
                     <li class="page-item">
-                        <a class="page-link" href="?{% if q %}q={{ q }}&{% endif %}page={{ num }}">{{ num }}</a>
+                        <a class="page-link" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ num }}">{{ num }}</a>
                     </li>
                 {% endif %}
             {% endfor %}
 
             {% if page_obj.has_next %}
             <li class="page-item">
-                <a class="page-link" href="?{% if q %}q={{ q }}&{% endif %}page={{ page_obj.next_page_number }}">
+                <a class="page-link" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
                     Tiếp &raquo;
                 </a>
             </li>
@@ -145,7 +217,7 @@
                 <a href="{% url 'jobs:job-list' %}" class="btn btn-sm btn-outline-secondary">Xem tất cả</a>
             </div>
         {% else %}
-            Hiện chưa có tin tuyển dụng đang mở.
+            Hiện chưa có tin tuyển dụng đang mở phù hợp với bộ lọc.
         {% endif %}
     </div>
 {% endif %}

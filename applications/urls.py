@@ -10,6 +10,7 @@ from .views import (
     MyApplicationListView,
     RestoreRejectedView,
     UpdateStatusView,
+    WithdrawApplicationView,
 )
 
 app_name = "applications"
@@ -18,6 +19,7 @@ urlpatterns = [
     # ── Candidate ──────────────────────────────────────────────────────────
     path("ho-so-cua-toi/", MyApplicationListView.as_view(), name="my-applications"),
     path("nop-ho-so/<int:job_pk>/", ApplyView.as_view(), name="apply"),
+    path("<int:pk>/rut/", WithdrawApplicationView.as_view(), name="withdraw"),
     path("<int:pk>/tai-cv/", CVDownloadView.as_view(), name="cv-download"),
 
     # ── HR / Admin — danh sách + chi tiết ──────────────────────────────────

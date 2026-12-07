@@ -75,18 +75,18 @@ Quy ước: `[x]` = phần đã có trong mã nguồn hiện tại (Task 1–10,
   - [x] SubTask 13.4: Danh sách và chi tiết tin hiển thị số hồ sơ (không tính `WITHDRAWN`), chỉ tiêu, `OFFERED/headcount`, hạn nộp, số ngày còn lại; cảnh báo sắp hết hạn (≤ 3 ngày), hết hạn, đủ chỉ tiêu
   - [x] SubTask 13.5: Giới hạn mọi queryset/view quản lý tin theo `company` của HR (HR công ty khác nhận 404); Admin không còn tạo/sửa tin
 
-- [ ] Task 14: Trang việc làm công khai, tìm kiếm và gợi ý (FR-C4, FR-C5).
-  - [ ] SubTask 14.1: Cho phép xem trang chủ, danh sách và chi tiết việc làm không cần đăng nhập; chỉ hiển thị tin thỏa `is_open_for_applications`; chi tiết có thông tin công ty và cảnh báo phí tuyển dụng; người không phải Ứng viên thấy nút nộp bị vô hiệu
-  - [ ] SubTask 14.2: Tìm kiếm theo từ khóa; lọc danh mục, địa điểm, hình thức, cấp bậc, loại hợp đồng, khoảng lương (giữ tin “Thỏa thuận”); sắp xếp; phân trang 10 tin/trang; trang chủ có hero tìm việc và bộ lọc nhanh theo địa điểm
-  - [ ] SubTask 14.3: Service gợi ý theo công thức ở `spec.md` mục 6.6; trang “Việc làm gợi ý” và khối gợi ý trên trang chủ cho Ứng viên; nhãn “Phù hợp sở thích”; không gợi ý tin đã nộp; hồ sơ trống thì hiển thị tin mới nhất
+- [x] Task 14: Trang việc làm công khai, tìm kiếm và gợi ý (FR-C4, FR-C5).
+  - [x] SubTask 14.1: Cho phép xem trang chủ, danh sách và chi tiết việc làm không cần đăng nhập; chỉ hiển thị tin thỏa `is_open_for_applications`; chi tiết có thông tin công ty và cảnh báo phí tuyển dụng; người không phải Ứng viên thấy nút nộp bị vô hiệu
+  - [x] SubTask 14.2: Tìm kiếm theo từ khóa; lọc danh mục, địa điểm, hình thức, cấp bậc, loại hợp đồng, khoảng lương (giữ tin “Thỏa thuận”); sắp xếp; phân trang 10 tin/trang; trang chủ có hero tìm việc và bộ lọc nhanh theo địa điểm
+  - [x] SubTask 14.3: Service gợi ý theo công thức ở `spec.md` mục 6.6; trang “Việc làm gợi ý” và khối gợi ý trên trang chủ cho Ứng viên; nhãn “Phù hợp sở thích”; không gợi ý tin đã nộp; hồ sơ trống thì hiển thị tin mới nhất
 
-- [ ] Task 15: Hoàn thiện quy trình hồ sơ ứng tuyển và phạm vi dữ liệu (FR-C6, FR-H4, FR-H5).
-  - [ ] SubTask 15.1: Form nộp hồ sơ cho phép chọn CV của mình (mặc định là CV mặc định); dẫn tới trang CV nếu chưa có; chuyển pipeline chấm điểm sang đọc `cv.cv_text` và `cv.extraction_status`
-  - [ ] SubTask 15.2: Rút hồ sơ (`/applications/<id>/rut/`): chỉ khi `APPLIED`/`REVIEWING`, có xác nhận, ghi lịch sử (`changed_by` = Ứng viên), hủy lịch đang hoạt động, tính lại thứ hạng, thông báo HR; không cho nộp lại
-  - [ ] SubTask 15.3: Trang “Hồ sơ đã ứng tuyển” với nhãn trạng thái thân thiện, thời gian nộp/cập nhật, lịch sử trạng thái và ghi chú được phép xem
-  - [ ] SubTask 15.4: Giới hạn mọi view hồ sơ/CV/Kanban/ghi chú/khôi phục của HR theo `job_post__company`; thêm trang danh sách hồ sơ toàn công ty (`/applications/`) có lọc; hiển thị hồ sơ cá nhân của Ứng viên trong chi tiết hồ sơ
-  - [ ] SubTask 15.5: Cập nhật bảng chuyển trạng thái, Kanban (loại `WITHDRAWN`) và ghi `AuditLog`; bỏ quyền đổi trạng thái/khôi phục/ghi chú của Admin
-  - [ ] SubTask 15.6: Loại hồ sơ `WITHDRAWN` khỏi corpus TF-IDF và xếp hạng; cập nhật test chấm điểm
+- [x] Task 15: Hoàn thiện quy trình hồ sơ ứng tuyển và phạm vi dữ liệu (FR-C6, FR-H4, FR-H5).
+  - [x] SubTask 15.1: Form nộp hồ sơ cho phép chọn CV của mình (mặc định là CV mặc định); dẫn tới trang CV nếu chưa có; chuyển pipeline chấm điểm sang đọc `cv.cv_text` và `cv.extraction_status`
+  - [x] SubTask 15.2: Rút hồ sơ (`/applications/<id>/rut/`): chỉ khi `APPLIED`/`REVIEWING`, có xác nhận, ghi lịch sử (`changed_by` = Ứng viên), hủy lịch đang hoạt động, tính lại thứ hạng, thông báo HR; không cho nộp lại
+  - [x] SubTask 15.3: Trang “Hồ sơ đã ứng tuyển” với nhãn trạng thái thân thiện, thời gian nộp/cập nhật, lịch sử trạng thái và ghi chú được phép xem
+  - [x] SubTask 15.4: Giới hạn mọi view hồ sơ/CV/Kanban/ghi chú/khôi phục của HR theo `job_post__company`; thêm trang danh sách hồ sơ toàn công ty (`/applications/`) có lọc; hiển thị hồ sơ cá nhân của Ứng viên trong chi tiết hồ sơ
+  - [x] SubTask 15.5: Cập nhật bảng chuyển trạng thái, Kanban (loại `WITHDRAWN`) và ghi `AuditLog`; bỏ quyền đổi trạng thái/khôi phục/ghi chú của Admin
+  - [x] SubTask 15.6: Loại hồ sơ `WITHDRAWN` khỏi corpus TF-IDF và xếp hạng; cập nhật test chấm điểm
 
 - [ ] Task 16: Lịch phỏng vấn (FR-C7, FR-H6).
   - [ ] SubTask 16.1: HR tạo/sửa/hủy lịch (vòng, thời gian, thời lượng, Online/Offline, địa điểm hoặc liên kết); chặn thời gian quá khứ và lịch hoạt động thứ hai; đặt lịch từ `REVIEWING` tự chuyển `INTERVIEW` trong cùng giao dịch và ghi lịch sử
