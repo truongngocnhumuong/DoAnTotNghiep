@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "accounts.apps.AccountsConfig",
     "jobs.apps.JobsConfig",
     "applications.apps.ApplicationsConfig",
+    "notifications.apps.NotificationsConfig",
     "dashboard.apps.DashboardConfig",
 ]
 

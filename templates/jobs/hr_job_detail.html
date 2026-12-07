@@ -24,10 +24,18 @@
             {% endif %}
             <span class="text-muted small">
                 Hạn nộp: <strong>{{ job.deadline|date:"d/m/Y" }}</strong>
-                {% if not job.is_open_for_applications and job.status == "OPEN" %}
-                    <span class="badge bg-warning text-dark ms-1">Đã hết hạn</span>
+                {% if job.status == "OPEN" and job.days_left < 0 %}
+                    <span class="badge bg-danger ms-1">Đã hết hạn</span>
+                {% elif job.status == "OPEN" and job.is_expiring %}
+                    <span class="badge bg-warning text-dark ms-1">Còn {{ job.days_left }} ngày</span>
                 {% endif %}
             </span>
+            {% if job.admin_closed %}
+                <span class="badge bg-dark">Admin đã đóng</span>
+            {% endif %}
+            {% if job.is_full %}
+                <span class="badge bg-success">Đủ chỉ tiêu</span>
+            {% endif %}
         </div>
     </div>
     <div class="d-flex gap-2 flex-wrap">
@@ -37,36 +45,24 @@
         <a href="{% url 'jobs:hr-job-update' job.pk %}" class="btn btn-outline-secondary">
             <i class="bi bi-pencil me-1"></i>Chỉnh sửa
         </a>
-        {# Nút đóng tin nhanh #}
-        {% if job.status == "OPEN" %}
-            <form method="post" action="{% url 'jobs:hr-job-update' job.pk %}" class="d-inline">
+        {% if job.status == "DRAFT" %}
+            <form method="post" action="{% url 'jobs:hr-job-publish' job.pk %}" class="d-inline">
                 {% csrf_token %}
-                <input type="hidden" name="title" value="{{ job.title }}">
-                <input type="hidden" name="department" value="{{ job.department }}">
-                <input type="hidden" name="location" value="{{ job.location }}">
-                <input type="hidden" name="employment_type" value="{{ job.employment_type }}">
-                <input type="hidden" name="description" value="{{ job.description }}">
-                <input type="hidden" name="requirements" value="{{ job.requirements }}">
-                <input type="hidden" name="benefits" value="{{ job.benefits }}">
-                <input type="hidden" name="deadline" value="{{ job.deadline|date:'Y-m-d' }}">
-                <input type="hidden" name="status" value="CLOSED">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-send me-1"></i>Đăng tin
+                </button>
+            </form>
+        {% elif job.status == "OPEN" %}
+            <form method="post" action="{% url 'jobs:hr-job-close' job.pk %}" class="d-inline">
+                {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger"
                         onclick="return confirm('Đóng tin này? Ứng viên sẽ không thể nộp hồ sơ mới.')">
                     <i class="bi bi-x-circle me-1"></i>Đóng tin
                 </button>
             </form>
-        {% elif job.status == "CLOSED" or job.status == "DRAFT" %}
-            <form method="post" action="{% url 'jobs:hr-job-update' job.pk %}" class="d-inline">
+        {% elif job.status == "CLOSED" and not job.admin_closed %}
+            <form method="post" action="{% url 'jobs:hr-job-reopen' job.pk %}" class="d-inline">
                 {% csrf_token %}
-                <input type="hidden" name="title" value="{{ job.title }}">
-                <input type="hidden" name="department" value="{{ job.department }}">
-                <input type="hidden" name="location" value="{{ job.location }}">
-                <input type="hidden" name="employment_type" value="{{ job.employment_type }}">
-                <input type="hidden" name="description" value="{{ job.description }}">
-                <input type="hidden" name="requirements" value="{{ job.requirements }}">
-                <input type="hidden" name="benefits" value="{{ job.benefits }}">
-                <input type="hidden" name="deadline" value="{{ job.deadline|date:'Y-m-d' }}">
-                <input type="hidden" name="status" value="OPEN">
                 <button type="submit" class="btn btn-outline-success">
                     <i class="bi bi-play-circle me-1"></i>Mở lại tin
                 </button>
@@ -109,20 +105,32 @@
             <div class="card-header fw-semibold">Thông tin tin tuyển dụng</div>
             <div class="card-body">
                 <dl class="row small mb-0">
-                    {% if job.department %}
-                        <dt class="col-5">Phòng / Ban</dt>
-                        <dd class="col-7">{{ job.department }}</dd>
-                    {% endif %}
-                    {% if job.location %}
-                        <dt class="col-5">Địa điểm</dt>
-                        <dd class="col-7">{{ job.location }}</dd>
-                    {% endif %}
-                    {% if job.employment_type %}
-                        <dt class="col-5">Hình thức</dt>
-                        <dd class="col-7">{{ job.employment_type }}</dd>
-                    {% endif %}
+                    <dt class="col-5">Danh mục</dt>
+                    <dd class="col-7">{{ job.category.name|default:"—" }}</dd>
+                    <dt class="col-5">Địa điểm</dt>
+                    <dd class="col-7">{{ job.location|default:"—" }}</dd>
+                    <dt class="col-5">Hình thức</dt>
+                    <dd class="col-7">{{ job.get_employment_type_display }}</dd>
+                    <dt class="col-5">Chế độ làm việc</dt>
+                    <dd class="col-7">{{ job.get_work_mode_display }}</dd>
+                    <dt class="col-5">Cấp bậc</dt>
+                    <dd class="col-7">{{ job.get_level_display }}</dd>
+                    <dt class="col-5">Kinh nghiệm</dt>
+                    <dd class="col-7">{{ job.experience_years }} năm</dd>
+                    <dt class="col-5">Mức lương</dt>
+                    <dd class="col-7">{{ job.salary_display }}</dd>
+                    <dt class="col-5">Chỉ tiêu</dt>
+                    <dd class="col-7">
+                        {{ job.offered_count }}/{{ job.headcount }}
+                        {% if job.is_full %}<span class="badge bg-success ms-1">Đủ</span>{% endif %}
+                    </dd>
                     <dt class="col-5">Hạn nộp</dt>
-                    <dd class="col-7">{{ job.deadline|date:"d/m/Y" }}</dd>
+                    <dd class="col-7">
+                        {{ job.deadline|date:"d/m/Y" }}
+                        {% if job.status == "OPEN" and job.days_left >= 0 %}
+                            <span class="text-muted">(còn {{ job.days_left }} ngày)</span>
+                        {% endif %}
+                    </dd>
                     <dt class="col-5">Người tạo</dt>
                     <dd class="col-7">{{ job.created_by.full_name|default:job.created_by.username }}</dd>
                     <dt class="col-5">Ngày tạo</dt>

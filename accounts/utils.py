@@ -5,11 +5,9 @@ from accounts.models import User, normalize_user_email
 
 
 def get_role_redirect_url(user):
-    if user.role == User.Role.ADMIN:
-        return reverse("accounts:user-list")
-    if user.role == User.Role.HR:
+    if user.role in (User.Role.ADMIN, User.Role.HR):
         return reverse("dashboard:index")
-    return reverse("jobs:job-list")
+    return reverse("jobs:home")
 
 
 def validate_unique_normalized_email(email, instance=None):

@@ -1,37 +1,24 @@
-import os
-import uuid
-
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
 
-def application_cv_upload_to(instance, filename):
-    extension = os.path.splitext(filename)[1].lower()
-    return f"cvs/{uuid.uuid4().hex}{extension}"
-
-
-def validate_cv_max_size(value):
-    max_bytes = 5 * 1024 * 1024
-    if value and getattr(value, "size", 0) > max_bytes:
-        raise ValidationError("Dung lượng CV tối đa là 5 MB.")
-
-
 class Application(models.Model):
     class Status(models.TextChoices):
-        APPLIED = "APPLIED", "Đã nộp"
-        REVIEWING = "REVIEWING", "Đang xét"
+        APPLIED = "APPLIED", "Mới ứng tuyển"
+        REVIEWING = "REVIEWING", "Đang xem xét"
         INTERVIEW = "INTERVIEW", "Phỏng vấn"
-        OFFERED = "OFFERED", "Đề nghị nhận việc"
-        REJECTED = "REJECTED", "Từ chối"
+        OFFERED = "OFFERED", "Trúng tuyển"
+        REJECTED = "REJECTED", "Đã từ chối"
+        WITHDRAWN = "WITHDRAWN", "Đã rút"
 
     class ScoringStatus(models.TextChoices):
         PENDING = "PENDING", "Chờ chấm"
         SCORED = "SCORED", "Đã chấm"
-        EXTRACTION_FAILED = "EXTRACTION_FAILED", "Lỗi trích xuất"
-        INSUFFICIENT_TEXT = "INSUFFICIENT_TEXT", "Văn bản không đủ"
+        EXTRACTION_FAILED = "EXTRACTION_FAILED", "Không đọc được CV"
+        INSUFFICIENT_TEXT = "INSUFFICIENT_TEXT", "CV quá ít chữ"
         SCORING_FAILED = "SCORING_FAILED", "Lỗi chấm điểm"
 
     job_post = models.ForeignKey(
@@ -44,15 +31,11 @@ class Application(models.Model):
         on_delete=models.PROTECT,
         related_name="applications",
     )
-    cv_file = models.FileField(
-        upload_to=application_cv_upload_to,
-        validators=[
-            FileExtensionValidator(allowed_extensions=["pdf", "docx"]),
-            validate_cv_max_size,
-        ],
+    cv = models.ForeignKey(
+        "accounts.CandidateCV",
+        on_delete=models.PROTECT,
+        related_name="applications",
     )
-    cv_original_name = models.CharField(max_length=255)
-    cv_text = models.TextField(blank=True, null=True)
     scoring_status = models.CharField(
         max_length=30,
         choices=ScoringStatus.choices,
@@ -100,6 +83,8 @@ class Application(models.Model):
         super().clean()
         if self.candidate_id and self.candidate.role != self.candidate.Role.CANDIDATE:
             raise ValidationError({"candidate": "Chỉ tài khoản Ứng viên được nộp hồ sơ."})
+        if self.cv_id and self.candidate_id and self.cv.candidate_id != self.candidate_id:
+            raise ValidationError({"cv": "CV phải thuộc về chính ứng viên nộp hồ sơ."})
         if not self.pk and self.job_post_id and not self.job_post.is_open_for_applications:
             raise ValidationError({"job_post": "Tin tuyển dụng này không còn nhận hồ sơ."})
         if self.scoring_status != self.ScoringStatus.SCORED:
@@ -111,11 +96,6 @@ class Application(models.Model):
             raise ValidationError(
                 {"similarity_score": "Hồ sơ đã chấm phải có điểm phù hợp."}
             )
-
-    def save(self, *args, **kwargs):
-        if self.cv_file and not self.cv_original_name:
-            self.cv_original_name = os.path.basename(self.cv_file.name)
-        super().save(*args, **kwargs)
 
 
 class ApplicationStatusHistory(models.Model):
@@ -156,6 +136,8 @@ class ApplicationStatusHistory(models.Model):
             raise ValidationError({"changed_by": "Người thực hiện thay đổi là bắt buộc."})
 
         changed_by = self.changed_by
+
+        # Bản ghi nộp hồ sơ đầu tiên — do chính Ứng viên thực hiện
         if self.is_initial_applied_record():
             if changed_by.role != changed_by.Role.CANDIDATE:
                 raise ValidationError(
@@ -167,11 +149,20 @@ class ApplicationStatusHistory(models.Model):
                 )
             return
 
-        if changed_by.role not in {changed_by.Role.ADMIN, changed_by.Role.HR}:
+        # Ứng viên rút hồ sơ
+        if (
+            self.to_status == Application.Status.WITHDRAWN
+            and changed_by.role == changed_by.Role.CANDIDATE
+        ):
+            if self.application_id and changed_by.pk != self.application.candidate_id:
+                raise ValidationError(
+                    {"changed_by": "Người rút phải là ứng viên của hồ sơ này."}
+                )
+            return
+
+        if changed_by.role != changed_by.Role.HR:
             raise ValidationError(
-                {
-                    "changed_by": "Chỉ Quản trị hoặc Nhân sự được đổi trạng thái sau khi nộp hồ sơ."
-                }
+                {"changed_by": "Chỉ Nhà tuyển dụng được đổi trạng thái hồ sơ."}
             )
 
 
@@ -218,10 +209,65 @@ class InterviewNote(models.Model):
 
     def clean(self):
         super().clean()
-        if self.created_by_id and self.created_by.role not in {
-            self.created_by.Role.ADMIN,
-            self.created_by.Role.HR,
-        }:
+        if self.created_by_id and self.created_by.role != self.created_by.Role.HR:
             raise ValidationError(
-                {"created_by": "Chỉ Quản trị hoặc Nhân sự được tạo ghi chú phỏng vấn."}
+                {"created_by": "Chỉ Nhà tuyển dụng được tạo ghi chú phỏng vấn."}
+            )
+
+
+class InterviewSchedule(models.Model):
+    class Mode(models.TextChoices):
+        ONLINE = "ONLINE", "Trực tuyến"
+        OFFLINE = "OFFLINE", "Trực tiếp"
+
+    class Status(models.TextChoices):
+        PROPOSED = "PROPOSED", "Chờ xác nhận"
+        CONFIRMED = "CONFIRMED", "Đã xác nhận"
+        RESCHEDULE_REQUESTED = "RESCHEDULE_REQUESTED", "Đề nghị đổi lịch"
+        CANCELLED = "CANCELLED", "Đã hủy"
+        COMPLETED = "COMPLETED", "Đã hoàn thành"
+
+    application = models.ForeignKey(
+        Application,
+        on_delete=models.CASCADE,
+        related_name="schedules",
+    )
+    round_name = models.CharField(max_length=50)
+    scheduled_at = models.DateTimeField()
+    duration_minutes = models.PositiveSmallIntegerField(
+        default=60,
+        validators=[MinValueValidator(15), MaxValueValidator(240)],
+    )
+    mode = models.CharField(max_length=10, choices=Mode.choices, default=Mode.ONLINE)
+    location = models.CharField(max_length=255, blank=True)
+    note = models.TextField(blank=True)
+    status = models.CharField(
+        max_length=30,
+        choices=Status.choices,
+        default=Status.PROPOSED,
+    )
+    requested_time = models.DateTimeField(blank=True, null=True)
+    request_reason = models.TextField(blank=True)
+    reschedule_count = models.PositiveSmallIntegerField(default=0)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_schedules",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-scheduled_at"]
+        verbose_name = "Lịch phỏng vấn"
+        verbose_name_plural = "Lịch phỏng vấn"
+
+    def __str__(self):
+        return f"{self.round_name} - {self.application}"
+
+    def clean(self):
+        super().clean()
+        if self.created_by_id and self.created_by.role != self.created_by.Role.HR:
+            raise ValidationError(
+                {"created_by": "Chỉ Nhà tuyển dụng được tạo lịch phỏng vấn."}
             )

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Hồ sơ cá nhân — Hệ thống tuyển dụng{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center"
+                         style="width:56px;height:56px;">
+                        <i class="bi bi-person-fill text-primary fs-3"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold">{{ request.user.full_name|default:request.user.username }}</div>
+                        <div class="text-muted small">{{ request.user.email }}</div>
+                    </div>
+                </div>
+                <ul class="list-unstyled small mb-0">
+                    <li class="d-flex justify-content-between border-top py-2">
+                        <span class="text-muted">Số điện thoại</span>
+                        <span>{{ request.user.phone|default:"—" }}</span>
+                    </li>
+                    <li class="d-flex justify-content-between border-top py-2">
+                        <span class="text-muted">Số CV đã tải</span>
+                        <span>{{ cv_count }}</span>
+                    </li>
+                </ul>
+                <div class="d-grid gap-2 mt-3">
+                    <a href="{% url 'candidate:cv-list' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-file-earmark-text me-1"></i>Quản lý CV
+                    </a>
+                    <a href="{% url 'account:index' %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-person-gear me-1"></i>Tài khoản của tôi
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="mb-4">
+            <h1 class="h3 mb-1">Hồ sơ cá nhân</h1>
+            <p class="text-muted mb-0">Cập nhật học vấn, kinh nghiệm, kỹ năng và mong muốn nghề nghiệp để nhận gợi ý việc làm phù hợp.</p>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                            <div class="{% if field.name == 'experience' or field.name == 'skills' %}col-12{% else %}col-md-6{% endif %}">
+                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                                {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors.0 }}</div>{% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger mt-3">{{ form.non_field_errors }}</div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-brand mt-4">Lưu hồ sơ</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

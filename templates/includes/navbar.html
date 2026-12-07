@@ -16,11 +16,22 @@
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'applications:my-applications' %}">Hồ sơ của tôi</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'candidate:profile' %}">Hồ sơ cá nhân</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'candidate:cv-list' %}">Quản lý CV</a>
+                        </li>
                     {% endif %}
-                    {% if user.role == user.Role.HR or user.role == user.Role.ADMIN %}
+                    {% if user.role == user.Role.HR %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'jobs:hr-job-list' %}">Tin tuyển dụng</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'company:update' %}">Thông tin công ty</a>
+                        </li>
+                    {% endif %}
+                    {% if user.role == user.Role.HR or user.role == user.Role.ADMIN %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'applications:application-list' %}">Hồ sơ ứng tuyển</a>
                         </li>
@@ -47,6 +58,7 @@
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><span class="dropdown-item-text small text-muted">{{ user.get_role_display }}</span></li>
+                            <li><a class="dropdown-item" href="{% url 'account:index' %}"><i class="bi bi-person-gear me-2"></i>Tài khoản của tôi</a></li>
                             {% if user.is_staff %}
                                 <li><a class="dropdown-item" href="{% url 'admin:index' %}">Django Admin</a></li>
                             {% endif %}

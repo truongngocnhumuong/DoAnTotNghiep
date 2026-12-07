@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title|default:"Tài khoản của tôi" }} — Hệ thống tuyển dụng{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="mb-4">
+            <h1 class="h3 mb-1">{{ page_title|default:"Tài khoản của tôi" }}</h1>
+            <p class="text-muted mb-0">Cập nhật họ tên, số điện thoại và email của bạn.</p>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body p-4">
+                <div class="row mb-3">
+                    <div class="col-sm-4 text-muted">Tên đăng nhập</div>
+                    <div class="col-sm-8 fw-semibold">{{ request.user.username }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4 text-muted">Vai trò</div>
+                    <div class="col-sm-8">
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                            {{ request.user.get_role_display }}
+                        </span>
+                    </div>
+                </div>
+                <p class="small text-muted mb-0">Tên đăng nhập và vai trò không thể thay đổi.</p>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                            {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors.0 }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                    {% endif %}
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-brand">{{ submit_label|default:"Lưu thay đổi" }}</button>
+                        <a href="{% url 'account:password-change' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-key me-1"></i>Đổi mật khẩu
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

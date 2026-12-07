@@ -17,7 +17,7 @@
 
 <h1 class="h3 mb-4">{{ form_title }}</h1>
 
-<form method="post" novalidate>
+<form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
 
     {% if form.non_field_errors %}
@@ -41,17 +41,19 @@
                         {% endif %}
                     </div>
 
-                    {# Phòng ban + Địa điểm #}
+                    {# Danh mục + Địa điểm #}
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label" for="{{ form.department.id_for_label }}">{{ form.department.label }}</label>
-                            {{ form.department }}
-                            {% if form.department.errors %}
-                                <div class="invalid-feedback d-block">{{ form.department.errors.0 }}</div>
+                            <label class="form-label" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+                            {{ form.category }}
+                            {% if form.category.errors %}
+                                <div class="invalid-feedback d-block">{{ form.category.errors.0 }}</div>
                             {% endif %}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label" for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>
+                            <label class="form-label" for="{{ form.location.id_for_label }}">
+                                {{ form.location.label }} <span class="text-danger">*</span>
+                            </label>
                             {{ form.location }}
                             {% if form.location.errors %}
                                 <div class="invalid-feedback d-block">{{ form.location.errors.0 }}</div>
@@ -59,13 +61,48 @@
                         </div>
                     </div>
 
-                    {# Hình thức làm việc #}
-                    <div class="mb-3">
-                        <label class="form-label" for="{{ form.employment_type.id_for_label }}">{{ form.employment_type.label }}</label>
-                        {{ form.employment_type }}
-                        {% if form.employment_type.errors %}
-                            <div class="invalid-feedback d-block">{{ form.employment_type.errors.0 }}</div>
-                        {% endif %}
+                    {# Hình thức + Chế độ làm việc #}
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ form.employment_type.id_for_label }}">{{ form.employment_type.label }}</label>
+                            {{ form.employment_type }}
+                            {% if form.employment_type.errors %}
+                                <div class="invalid-feedback d-block">{{ form.employment_type.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ form.work_mode.id_for_label }}">{{ form.work_mode.label }}</label>
+                            {{ form.work_mode }}
+                            {% if form.work_mode.errors %}
+                                <div class="invalid-feedback d-block">{{ form.work_mode.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {# Cấp bậc + Kinh nghiệm + Chỉ tiêu #}
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="{{ form.level.id_for_label }}">{{ form.level.label }}</label>
+                            {{ form.level }}
+                            {% if form.level.errors %}
+                                <div class="invalid-feedback d-block">{{ form.level.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="{{ form.experience_years.id_for_label }}">{{ form.experience_years.label }}</label>
+                            {{ form.experience_years }}
+                            {% if form.experience_years.errors %}
+                                <div class="invalid-feedback d-block">{{ form.experience_years.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="{{ form.headcount.id_for_label }}">{{ form.headcount.label }}</label>
+                            {{ form.headcount }}
+                            {% if form.headcount.help_text %}<div class="form-text">{{ form.headcount.help_text }}</div>{% endif %}
+                            {% if form.headcount.errors %}
+                                <div class="invalid-feedback d-block">{{ form.headcount.errors.0 }}</div>
+                            {% endif %}
+                        </div>
                     </div>
 
                     {# Mô tả công việc #}
@@ -107,6 +144,27 @@
             <div class="card shadow-sm mb-4">
                 <div class="card-header fw-semibold">Cài đặt đăng tin</div>
                 <div class="card-body">
+                    {# Mức lương #}
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label" for="{{ form.salary_min.id_for_label }}">{{ form.salary_min.label }}</label>
+                            {{ form.salary_min }}
+                            {% if form.salary_min.errors %}
+                                <div class="invalid-feedback d-block">{{ form.salary_min.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="{{ form.salary_max.id_for_label }}">{{ form.salary_max.label }}</label>
+                            {{ form.salary_max }}
+                            {% if form.salary_max.errors %}
+                                <div class="invalid-feedback d-block">{{ form.salary_max.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12">
+                            <div class="form-text">{{ form.salary_min.help_text }}</div>
+                        </div>
+                    </div>
+
                     {# Hạn nộp #}
                     <div class="mb-3">
                         <label class="form-label fw-semibold" for="{{ form.deadline.id_for_label }}">
@@ -118,26 +176,30 @@
                         {% endif %}
                     </div>
 
-                    {# Trạng thái #}
+                    {# Ảnh poster #}
                     <div class="mb-3">
-                        <label class="form-label fw-semibold" for="{{ form.status.id_for_label }}">
-                            {{ form.status.label }} <span class="text-danger">*</span>
-                        </label>
-                        {{ form.status }}
-                        {% if form.status.help_text %}
-                            <div class="form-text">{{ form.status.help_text }}</div>
+                        <label class="form-label" for="{{ form.poster_image.id_for_label }}">{{ form.poster_image.label }}</label>
+                        {{ form.poster_image }}
+                        {% if form.poster_image.help_text %}<div class="form-text">{{ form.poster_image.help_text }}</div>{% endif %}
+                        {% if form.poster_image.errors %}
+                            <div class="invalid-feedback d-block">{{ form.poster_image.errors.0 }}</div>
                         {% endif %}
-                        {% if form.status.errors %}
-                            <div class="invalid-feedback d-block">{{ form.status.errors.0 }}</div>
+                        {% if object and object.poster_image %}
+                            <img src="{{ object.poster_image.url }}" alt="Poster" class="img-fluid rounded mt-2">
                         {% endif %}
                     </div>
 
                     <hr>
 
                     <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-brand">
+                        <button type="submit" name="action" value="save" class="btn btn-brand">
                             <i class="bi bi-check2 me-1"></i>{{ submit_label }}
                         </button>
+                        {% for action, label, btn_class, icon in status_actions %}
+                            <button type="submit" name="action" value="{{ action }}" class="btn {{ btn_class }}">
+                                <i class="bi {{ icon }} me-1"></i>{{ label }}
+                            </button>
+                        {% endfor %}
                         {% if object %}
                             <a href="{% url 'jobs:hr-job-detail' object.pk %}" class="btn btn-outline-secondary">Hủy</a>
                         {% else %}

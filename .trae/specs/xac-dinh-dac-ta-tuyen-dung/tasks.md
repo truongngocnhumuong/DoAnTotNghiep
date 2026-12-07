@@ -1,81 +1,138 @@
 # Tasks
 
-- [x] Task 1: Khởi tạo Django project và cấu trúc 4 app theo đặc tả.
-  - [x] SubTask 1.1: Tạo project Django và các app `accounts`, `jobs`, `applications`, `dashboard`
-  - [x] SubTask 1.2: Cấu hình `settings`, `urls`, static, media, SQLite, `AUTH_USER_MODEL = "accounts.User"` trước migrate lần đầu; giữ `django.contrib.admin` tại `/admin/` cho phát triển
-  - [x] SubTask 1.3: Thiết lập layout Bootstrap 5 dùng chung cho toàn hệ thống
+Quy ước: `[x]` = phần đã có trong mã nguồn hiện tại (Task 1–10, cần chỉnh nhỏ theo `spec.md` ở Task 11 và 15); `[ ]` = cần làm (Task 11–19). Mã `FR-…` xem `spec.md` mục 1; mục “Hiện trạng mã nguồn và việc cần chỉnh” trong `spec.md` liệt kê những chỗ code hiện tại phải đổi.
 
-- [x] Task 2: Xây dựng mô hình dữ liệu và migration cho 5 bảng chính.
-  - [x] SubTask 2.1: Xây dựng custom user model kế thừa `AbstractUser` (`full_name`, `role`, `phone`); email bắt buộc, unique, chuẩn hóa trước khi kiểm tra trùng; không tự băm mật khẩu; không ngoại lệ demo
-  - [x] SubTask 2.2: Xây dựng model `JobPost` với ForeignKey `created_by` theo quy ước Django
-  - [x] SubTask 2.3: Xây dựng model `Application` gồm `scoring_status`, điểm/thứ hạng nullable, unique `(job_post, candidate)`, `current_status` gồm `APPLIED`/`REVIEWING`/`INTERVIEW`/`OFFERED`/`REJECTED`
-  - [x] SubTask 2.4: Xây dựng model `ApplicationStatusHistory` với `changed_by` bắt buộc, cho phép Candidate ở bản ghi `APPLIED`
-  - [x] SubTask 2.5: Xây dựng model `InterviewNote` với ForeignKey `created_by`
-  - [x] SubTask 2.6: Tạo migration đầu tiên sau khi đã có `AUTH_USER_MODEL`; kiểm tra quan hệ, `on_delete`, ràng buộc dữ liệu
+## Đối chiếu chức năng đề tài → task
 
-- [x] Task 3: Xây dựng xác thực và phân quyền theo vai trò.
-  - [x] SubTask 3.1: Tạo luồng đăng ký Candidate bằng `create_user`; chuẩn hóa và unique email; thông báo thành công rồi chuyển trang đăng nhập; không tự login; không cho tự chọn `ADMIN`/`HR`
-  - [x] SubTask 3.2: Tạo đăng nhập, đăng xuất bằng Django Authentication
-  - [x] SubTask 3.3: Tạo decorator hoặc mixin kiểm tra vai trò `ADMIN`, `HR`, `CANDIDATE` phía máy chủ
-  - [x] SubTask 3.4: Xây dựng màn hình Admin đồ án quản lý tài khoản và phân quyền đủ theo đặc tả; đăng ký Django Admin `/admin/` cho phát triển, cùng ràng buộc email/`role`
-  - [x] SubTask 3.5: Kiểm tra object-level: Candidate chỉ thao tác hồ sơ của mình
+| Chức năng | Task |
+|---|---|
+| FR-C1 Tài khoản cá nhân | 3 (đã có), 12.1, 12.2 |
+| FR-C2 Hồ sơ, kinh nghiệm, học vấn, kỹ năng | 12.3 |
+| FR-C3 Nhiều CV | 12.4, 12.5 |
+| FR-C4 Tìm kiếm, lọc, xem chi tiết việc IT | 14.1, 14.2 |
+| FR-C5 Gợi ý việc làm | 14.3 |
+| FR-C6 Nộp CV, theo dõi trạng thái, rút hồ sơ | 5 (đã có), 15.1–15.3 |
+| FR-C7 Lịch phỏng vấn, xác nhận/đổi lịch | 16 |
+| FR-C8 Thông báo | 17.1, 17.2 |
+| FR-H1 Doanh nghiệp, tài khoản tuyển dụng | 12.1, 12.2, 13.1 |
+| FR-H2 Đăng, sửa, quản lý tin | 13.2, 13.3 |
+| FR-H3 Số lượng ứng viên, chỉ tiêu, thời hạn | 13.4, 18.2 |
+| FR-H4 Tiếp nhận, xem CV, đánh giá hồ sơ | 6, 7 (đã có), 15.4 |
+| FR-H5 Trạng thái sàng lọc, phỏng vấn, trúng tuyển | 7 (đã có), 15.5 |
+| FR-H6 Lịch phỏng vấn, ghi chú, kết quả | 16 |
+| FR-H7 Thống kê theo từng công việc | 18.2 |
+| FR-A1 Tài khoản ứng viên và nhà tuyển dụng | 17.4 |
+| FR-A2 Danh mục, dữ liệu, hoạt động tuyển dụng | 17.5 |
+| FR-A3 Lịch sử thao tác, thống kê hệ thống | 17.3, 18.1 |
+| FR-A4 Quyền truy cập, khóa/mở khóa | 3 (đã có), 17.4 |
 
-- [x] Task 4: Xây dựng chức năng quản lý tin tuyển dụng.
-  - [x] SubTask 4.1: Tạo danh sách, tạo mới, chỉnh sửa và đóng tin tuyển dụng cho HR
-  - [x] SubTask 4.2: Tạo trang danh sách và chi tiết tin tuyển dụng cho Candidate
-  - [x] SubTask 4.3: Kiểm tra điều kiện tin mở tuyển và hạn nộp
-  - [x] SubTask 4.4: Khi `title`/`description`/`requirements` đổi, gọi tính lại điểm và thứ hạng của tin đó
+## Phần đã có (giữ nguyên, rà soát khi làm Task 11 và 15)
 
-- [x] Task 5: Xây dựng chức năng nộp hồ sơ ứng tuyển và quản lý hồ sơ cơ bản.
-  - [x] SubTask 5.1: Tạo form upload CV cho Candidate
-  - [x] SubTask 5.2: Kiểm tra phần mở rộng, nội dung thực tế (magic/cấu trúc PDF hoặc DOCX), dung lượng tối đa 5 MB; chấp nhận `application/octet-stream` khi nội dung hợp lệ; chặn nộp trùng
-  - [x] SubTask 5.3: Lưu `Application` trạng thái `APPLIED`, `scoring_status=PENDING`, lịch sử với `changed_by` là Candidate
-  - [x] SubTask 5.4: Tạo màn hình Candidate theo dõi hồ sơ đã nộp, lọc theo `request.user`
-  - [x] SubTask 5.5: View tải CV có kiểm tra đăng nhập và quyền; không phục vụ CV qua URL media công khai
+- [x] Task 1: Khởi tạo Django project và cấu trúc app.
+  - [x] SubTask 1.1: Project và các app `accounts`, `jobs`, `applications`, `dashboard`
+  - [x] SubTask 1.2: `settings`, `urls`, static, media, SQLite, `AUTH_USER_MODEL = "accounts.User"`; giữ `/admin/` cho phát triển
+  - [x] SubTask 1.3: Layout Bootstrap 5 dùng chung
 
-- [x] Task 6: Xây dựng pipeline xử lý CV và chấm điểm CV-JD.
-  - [x] SubTask 6.1: Tạo service trích xuất văn bản từ PDF chỉ bằng `pdfminer.six`; không thêm `PyPDF2`
-  - [x] SubTask 6.2: Tạo service trích xuất văn bản từ DOCX bằng `python-docx`
-  - [x] SubTask 6.3: Tạo bước tiền xử lý văn bản CV và JD
-  - [x] SubTask 6.4: Fit một `TfidfVectorizer` trên corpus JD + các CV hợp lệ cùng `JobPost`, rồi tính Cosine Similarity
-  - [x] SubTask 6.5: Lưu `cv_text`, `scoring_status`, `similarity_score`, `ranking_position`; dưới 100 ký tự sau chuẩn hóa thì `INSUFFICIENT_TEXT`; không gán điểm 0 khi lỗi hoặc văn bản rỗng
-  - [x] SubTask 6.6: Tính lại toàn bộ điểm và thứ hạng của tin khi có CV mới hoặc JD đổi
-  - [x] SubTask 6.7: Hiển thị điểm, thứ hạng và trạng thái chấm trên danh sách hồ sơ
+- [x] Task 2: Mô hình dữ liệu lõi (`User`, `JobPost`, `Application`, `ApplicationStatusHistory`, `InterviewNote`).
+  - [x] SubTask 2.1: Custom user (`full_name`, `role`, `phone`); email bắt buộc, unique, chuẩn hóa
+  - [x] SubTask 2.2: `JobPost` với `created_by`
+  - [x] SubTask 2.3: `Application` với `scoring_status`, điểm/thứ hạng nullable, unique `(job_post, candidate)`
+  - [x] SubTask 2.4: `ApplicationStatusHistory` với `changed_by` bắt buộc
+  - [x] SubTask 2.5: `InterviewNote` (đã có `feedback_result`, `is_visible_to_candidate`)
+  - [x] SubTask 2.6: Migration đầu tiên
 
-- [x] Task 7: Xây dựng Kanban, lịch sử trạng thái và ghi chú phỏng vấn.
-  - [x] SubTask 7.1: Tạo giao diện Kanban bằng `SortableJS`
-  - [x] SubTask 7.2: Cập nhật `current_status` khi kéo thả qua view máy chủ; chỉ nhận cạnh hợp lệ; no-op nếu cùng trạng thái; từ chối kéo `REJECTED` sang trạng thái khác
-  - [x] SubTask 7.3: Lưu `ApplicationStatusHistory` với `changed_by` là HR/Admin đang đăng nhập cho mọi lần đổi trạng thái
-  - [x] SubTask 7.4: Tạo thao tác khôi phục hồ sơ `REJECTED` riêng, có xác nhận, ghi lịch sử, không dùng kéo thả
-  - [x] SubTask 7.5: Tạo chức năng thêm và xem `InterviewNote`
+- [x] Task 3: Xác thực và phân quyền cơ bản (đăng ký Candidate, đăng nhập/đăng xuất, mixin vai trò, quản lý người dùng, khóa/mở khóa).
+- [x] Task 4: Quản lý tin tuyển dụng cơ bản (CRUD cho HR, danh sách/chi tiết, kiểm tra hạn, tính lại điểm khi đổi JD).
+- [x] Task 5: Nộp hồ sơ (upload CV, kiểm tra tệp, chặn nộp trùng, lịch sử `APPLIED`, trang theo dõi, tải CV có kiểm tra quyền).
+- [x] Task 6: Pipeline chấm điểm CV-JD (pdfminer.six, python-docx, tiền xử lý, TF-IDF dùng chung theo tin, Cosine, xếp hạng, tính lại).
+- [x] Task 7: Kanban, lịch sử trạng thái, khôi phục `REJECTED`, ghi chú phỏng vấn.
+- [x] Task 8: Dashboard cơ bản (thẻ số liệu, Chart.js).
+- [x] Task 9: Xử lý lỗi, phân quyền biên, thông báo giao diện.
+- [x] Task 10: Test cơ bản, `create_demo_data`, `HUONG_DAN_KIEM_THU.md`.
 
-- [x] Task 8: Xây dựng dashboard tuyển dụng.
-  - [x] SubTask 8.1: Tạo truy vấn tổng hợp số liệu; điểm trung bình chỉ lấy hồ sơ `SCORED` nếu có; tỷ lệ OFFERED = (số OFFERED / tổng hồ sơ) × 100% kèm chú thích ý nghĩa
-  - [x] SubTask 8.2: Hiển thị thẻ thống kê tổng quan
-  - [x] SubTask 8.3: Hiển thị biểu đồ bằng `Chart.js`
+## Phần cần hoàn thiện
 
-- [x] Task 9: Xử lý lỗi, phân quyền biên và thông báo người dùng.
-  - [x] SubTask 9.1: Xử lý lỗi đăng nhập, truy cập trái quyền, tài khoản bị khóa, tải CV trái phép, email trùng sau chuẩn hóa và chuyển Kanban không hợp lệ
-  - [x] SubTask 9.2: Xử lý lỗi tệp CV, lỗi trích xuất và lỗi chấm điểm (không biến lỗi thành điểm 0)
-  - [x] SubTask 9.3: Chuẩn hóa thông báo lỗi và thông báo thành công trên giao diện
+- [x] Task 11: Nâng cấp mô hình dữ liệu lên 12 bảng và 5 app. (Làm đầu tiên; mọi task sau dựa vào đây.)
+  - [x] SubTask 11.1: Tạo app `notifications` (`Notification`, `AuditLog`); thêm vào `INSTALLED_APPS`
+  - [x] SubTask 11.2: Trong `accounts` thêm `CandidateProfile`, `CandidateCV`, `Company`; tạo `CandidateProfile` tự động khi đăng ký Ứng viên
+  - [x] SubTask 11.3: Trong `jobs` thêm `JobCategory`; mở rộng `JobPost`: `company`, `category`, `employment_type`, `work_mode`, `level`, `experience_years`, `headcount`, `salary_min/max`, `benefits`, `admin_closed`, `admin_note`, `poster_image` (tùy chọn); `created_by` chỉ `HR`
+  - [x] SubTask 11.4: Trong `applications`: đổi `Application` sang dùng `cv = ForeignKey(CandidateCV, PROTECT)` (bỏ `cv_file`, `cv_original_name`, `cv_text` trên `Application`); thêm trạng thái `WITHDRAWN`; thêm `InterviewSchedule`; giới hạn `InterviewNote.created_by` ở `HR`
+  - [x] SubTask 11.5: Thêm ràng buộc theo đặc tả (CV mặc định duy nhất, tối đa 5 CV ở service, `salary_min ≤ salary_max`, định dạng mã số thuế và số điện thoại, `UniqueConstraint(job_post, candidate)`, chỉ mục thông báo)
+  - [x] SubTask 11.6: Khai báo các `TextChoices` theo bảng “Các giá trị choices” trong `spec.md` mục 4
+  - [x] SubTask 11.7: Xóa `db.sqlite3` và migration cũ, tạo lại migration; cập nhật `admin.py` cho các model mới; chạy `migrate` sạch
 
-- [x] Task 10: Kiểm thử và hoàn thiện bản demo đồ án.
-  - [x] SubTask 10.1: Viết test cho model, phân quyền object-level, corpus TF-IDF dùng chung và lịch sử `changed_by`
-  - [x] SubTask 10.2: Kiểm thử thủ công theo vai trò Admin, HR, Candidate
-  - [x] SubTask 10.3: Tạo dữ liệu mẫu phục vụ demo và chụp minh chứng cho báo cáo
+- [x] Task 12: Tài khoản, hồ sơ cá nhân và nhiều CV (FR-C1, FR-C2, FR-C3, FR-H1 phần tài khoản).
+  - [x] SubTask 12.1: Tách 2 form đăng ký: Ứng viên và Nhà tuyển dụng (tạo `User(HR)` + `Company` trong `transaction.atomic()`); không form công khai nào tạo `ADMIN`
+  - [x] SubTask 12.2: Trang “Tài khoản của tôi” (`/tai-khoan/`) cho cả 3 vai trò: sửa họ tên, số điện thoại, email (chuẩn hóa + unique); đổi mật khẩu bằng `PasswordChangeView` kèm `update_session_auth_hash`; `username` và `role` không sửa được
+  - [x] SubTask 12.3: Trang “Hồ sơ cá nhân” (`/ung-vien/ho-so/`): thẻ tóm tắt + form `CandidateProfile` (học vấn, kinh nghiệm, kỹ năng, mong muốn, ưu tiên)
+  - [x] SubTask 12.4: Trang quản lý CV: tải lên, đặt tên, đặt mặc định, tải xuống (qua view kiểm tra quyền), xóa; chặn quá 5 CV; không xóa CV đã dùng; xử lý CV mặc định khi xóa
+  - [x] SubTask 12.5: Chuyển kiểm tra tệp và trích xuất văn bản sang lúc tải CV (`accounts/services.py`); lưu `cv_text` và `extraction_status`
+
+- [x] Task 13: Doanh nghiệp và quản lý tin tuyển dụng của HR (FR-H1, FR-H2, FR-H3).
+  - [x] SubTask 13.1: Trang “Thông tin doanh nghiệp” (`/quan-ly/cong-ty/`) xem/sửa `Company`
+  - [x] SubTask 13.2: Form tin tuyển dụng đầy đủ trường mới; chọn danh mục đang hoạt động; nút Lưu nháp / Đăng; (tùy chọn) tải poster JD thủ công kiểm tra bằng Pillow
+  - [x] SubTask 13.3: Service chuyển trạng thái tin theo bảng ở `spec.md` mục 4 (Đăng, Đóng, Mở lại); chặn mở lại tin bị Admin đóng; ghi `AuditLog`
+  - [x] SubTask 13.4: Danh sách và chi tiết tin hiển thị số hồ sơ (không tính `WITHDRAWN`), chỉ tiêu, `OFFERED/headcount`, hạn nộp, số ngày còn lại; cảnh báo sắp hết hạn (≤ 3 ngày), hết hạn, đủ chỉ tiêu
+  - [x] SubTask 13.5: Giới hạn mọi queryset/view quản lý tin theo `company` của HR (HR công ty khác nhận 404); Admin không còn tạo/sửa tin
+
+- [ ] Task 14: Trang việc làm công khai, tìm kiếm và gợi ý (FR-C4, FR-C5).
+  - [ ] SubTask 14.1: Cho phép xem trang chủ, danh sách và chi tiết việc làm không cần đăng nhập; chỉ hiển thị tin thỏa `is_open_for_applications`; chi tiết có thông tin công ty và cảnh báo phí tuyển dụng; người không phải Ứng viên thấy nút nộp bị vô hiệu
+  - [ ] SubTask 14.2: Tìm kiếm theo từ khóa; lọc danh mục, địa điểm, hình thức, cấp bậc, loại hợp đồng, khoảng lương (giữ tin “Thỏa thuận”); sắp xếp; phân trang 10 tin/trang; trang chủ có hero tìm việc và bộ lọc nhanh theo địa điểm
+  - [ ] SubTask 14.3: Service gợi ý theo công thức ở `spec.md` mục 6.6; trang “Việc làm gợi ý” và khối gợi ý trên trang chủ cho Ứng viên; nhãn “Phù hợp sở thích”; không gợi ý tin đã nộp; hồ sơ trống thì hiển thị tin mới nhất
+
+- [ ] Task 15: Hoàn thiện quy trình hồ sơ ứng tuyển và phạm vi dữ liệu (FR-C6, FR-H4, FR-H5).
+  - [ ] SubTask 15.1: Form nộp hồ sơ cho phép chọn CV của mình (mặc định là CV mặc định); dẫn tới trang CV nếu chưa có; chuyển pipeline chấm điểm sang đọc `cv.cv_text` và `cv.extraction_status`
+  - [ ] SubTask 15.2: Rút hồ sơ (`/applications/<id>/rut/`): chỉ khi `APPLIED`/`REVIEWING`, có xác nhận, ghi lịch sử (`changed_by` = Ứng viên), hủy lịch đang hoạt động, tính lại thứ hạng, thông báo HR; không cho nộp lại
+  - [ ] SubTask 15.3: Trang “Hồ sơ đã ứng tuyển” với nhãn trạng thái thân thiện, thời gian nộp/cập nhật, lịch sử trạng thái và ghi chú được phép xem
+  - [ ] SubTask 15.4: Giới hạn mọi view hồ sơ/CV/Kanban/ghi chú/khôi phục của HR theo `job_post__company`; thêm trang danh sách hồ sơ toàn công ty (`/applications/`) có lọc; hiển thị hồ sơ cá nhân của Ứng viên trong chi tiết hồ sơ
+  - [ ] SubTask 15.5: Cập nhật bảng chuyển trạng thái, Kanban (loại `WITHDRAWN`) và ghi `AuditLog`; bỏ quyền đổi trạng thái/khôi phục/ghi chú của Admin
+  - [ ] SubTask 15.6: Loại hồ sơ `WITHDRAWN` khỏi corpus TF-IDF và xếp hạng; cập nhật test chấm điểm
+
+- [ ] Task 16: Lịch phỏng vấn (FR-C7, FR-H6).
+  - [ ] SubTask 16.1: HR tạo/sửa/hủy lịch (vòng, thời gian, thời lượng, Online/Offline, địa điểm hoặc liên kết); chặn thời gian quá khứ và lịch hoạt động thứ hai; đặt lịch từ `REVIEWING` tự chuyển `INTERVIEW` trong cùng giao dịch và ghi lịch sử
+  - [ ] SubTask 16.2: Trang “Lịch phỏng vấn” của Ứng viên: xác nhận hoặc đề nghị đổi lịch (giờ đề xuất + lý do, tối đa 2 lần)
+  - [ ] SubTask 16.3: HR xử lý đề nghị đổi lịch: chấp nhận, đề xuất giờ khác, hủy; đánh dấu `COMPLETED`
+  - [ ] SubTask 16.4: Tự hủy lịch đang hoạt động khi hồ sơ `REJECTED` hoặc `WITHDRAWN`
+  - [ ] SubTask 16.5: Ghi chú đánh giá có kết quả và tùy chọn hiển thị cho Ứng viên; Ứng viên chỉ thấy ghi chú được bật; HR cập nhật kết quả cuối bằng chuyển `OFFERED`/`REJECTED` kèm lý do
+  - [ ] SubTask 16.6: Hiển thị lịch trên chi tiết hồ sơ của HR
+
+- [ ] Task 17: Thông báo, nhật ký và các chức năng quản trị (FR-C8, FR-A1–A4).
+  - [x] SubTask 17.1: `notifications/services.py` với `notify(...)` và `audit(...)`; gọi từ các service nghiệp vụ trong cùng `transaction.atomic()`
+  - [ ] SubTask 17.2: Phát thông báo cho 8 loại ở `spec.md` mục 9; context processor đếm chưa đọc; biểu tượng chuông trên navbar; trang `/thong-bao/` (phân trang, đánh dấu đã đọc, chỉ xem thông báo của mình)
+  - [ ] SubTask 17.3: Ghi `AuditLog` cho các hành động ở `spec.md` mục 9; trang Admin “Nhật ký thao tác” có lọc theo người thực hiện, hành động, khoảng thời gian
+  - [ ] SubTask 17.4: Quản lý người dùng: tìm kiếm, lọc theo vai trò/trạng thái, xem chi tiết (công ty với HR, số hồ sơ với Ứng viên), tạo HR (kèm công ty)/Admin, sửa thông tin cơ bản, đổi vai trò, khóa/mở khóa; chặn Admin tự khóa mình, tự hạ quyền, khóa/hạ quyền Admin cuối cùng; HR bị khóa thì tin ẩn; phiên của tài khoản bị khóa mất hiệu lực
+  - [ ] SubTask 17.5: Quản lý danh mục (thêm, sửa, ẩn; không xóa danh mục đã có tin); màn hình Admin “Quản lý tin tuyển dụng” (xem, lọc, đóng kèm lý do, mở lại) và “Hồ sơ ứng tuyển” chỉ đọc
+
+- [ ] Task 18: Dashboard theo vai trò (FR-A3, FR-H3, FR-H7).
+  - [ ] SubTask 18.1: Dashboard Admin: thẻ Người dùng/Tin/Đơn, đường xu hướng 7 ngày, cột số đơn theo ngày, vành khuyên phân loại người dùng, hồ sơ theo trạng thái, top tin thu hút, số tài khoản bị khóa
+  - [ ] SubTask 18.2: Dashboard HR (chỉ công ty mình): thẻ tổng quan, phân bố trạng thái, hồ sơ theo tin; bảng hiệu quả theo từng tin (số hồ sơ, phễu, `OFFERED/headcount`, điểm trung bình `SCORED`, hạn nộp, ngày còn lại, cảnh báo); khối “Hiệu quả tuyển dụng” trong chi tiết tin; biểu đồ so sánh giữa các tin
+  - [ ] SubTask 18.3: Tỷ lệ OFFERED (tùy chọn) không tính `WITHDRAWN`; xử lý trạng thái rỗng
+  - [ ] SubTask 18.4: Điều hướng sau đăng nhập: `ADMIN`/`HR` → `/dashboard/`, `CANDIDATE` → `/`
+
+- [ ] Task 19: Kiểm thử, dữ liệu mẫu, hoàn thiện giao diện và đóng gói nộp.
+  - [ ] SubTask 19.1: Viết test cho: phạm vi dữ liệu theo công ty (HR A không truy cập dữ liệu HR B), chuyển trạng thái tin và hồ sơ (kể cả `WITHDRAWN`), Admin chỉ đọc hồ sơ, giới hạn 5 CV, Tài khoản của tôi (email trùng, đổi mật khẩu), gợi ý, lịch phỏng vấn, thông báo, nhật ký, khóa Admin cuối cùng, cảnh báo hạn/chỉ tiêu, thống kê theo tin, corpus TF-IDF dùng chung, `changed_by`
+  - [ ] SubTask 19.2: Cập nhật `create_demo_data` theo `spec.md` mục 14 (2 công ty, danh mục IT, tin IT ở nhiều trạng thái, CV mẫu, hồ sơ đủ 6 trạng thái, lịch, ghi chú, thông báo, nhật ký)
+  - [ ] SubTask 19.3: Rà soát giao diện: navbar theo vai trò, trang lỗi 403/404/500 tiếng Việt, responsive, thông báo thành công/lỗi tiếng Việt
+  - [ ] SubTask 19.4: Kiểm thử thủ công theo vai trò Admin, HR, Candidate và cập nhật `HUONG_DAN_KIEM_THU.md`
+  - [ ] SubTask 19.5: Cập nhật `requirements.txt` (Django, pdfminer.six, python-docx, scikit-learn; Pillow nếu làm poster) và hướng dẫn chạy cục bộ trong `README`
+  - [ ] SubTask 19.6: Chụp ảnh minh chứng từng màn hình cho báo cáo; chạy thử trên máy sạch; chốt tệp báo cáo (dùng sơ đồ quy trình tuyển dụng và bảng chuyển trạng thái làm trục chính)
+
+- [ ] Task 20 (tùy chọn, chỉ khi xong Task 11–19): Ảnh poster JD thủ công, nút “Chấm lại”, từ khóa nổi bật CV-JD, xuất CSV, quên mật khẩu, chép thư viện front-end về `static/`.
 
 # Task Dependencies
-- Task 2 depends on Task 1
-- Task 3 depends on Task 2
-- Task 4 depends on Task 2 and Task 3
-- Task 5 depends on Task 3 and Task 4
-- Task 6 depends on Task 5
-- Task 7 depends on Task 5
-- Task 8 depends on Task 4 and Task 5
-- Task 9 depends on Task 3, Task 4, Task 5, Task 6 and Task 7
-- Task 10 depends on Task 1 through Task 9
-- Task 4.4 depends on service chấm điểm ở Task 6; khi lập trình có thể để hook rồi nối sau khi Task 6 xong
+- Task 11 depends on Task 1 through Task 10
+- Task 12 depends on Task 11
+- Task 13 depends on Task 11 and Task 12
+- Task 14 depends on Task 11 and Task 13
+- Task 15 depends on Task 11, Task 12 and Task 13
+- Task 16 depends on Task 15
+- Task 17 depends on Task 11 (service dùng chung ở 17.1 làm sớm; các điểm gọi bổ sung dần theo Task 12–16)
+- Task 18 depends on Task 13, Task 15 and Task 16
+- Task 19 depends on Task 11 through Task 18
+- Task 20 depends on Task 19
 
-# Gợi ý song song hóa
-- Sau khi hoàn tất Task 3, có thể triển khai song song Task 4 và một phần giao diện dùng chung của Task 8.
-- Sau khi hoàn tất Task 5, có thể triển khai song song Task 6 và Task 7.
+# Gợi ý thứ tự và song song hóa
+- Làm Task 11 trước vì mọi task còn lại dựa vào mô hình dữ liệu mới; làm luôn SubTask 17.1 (`notify`, `audit`) ngay sau Task 11 để các task sau gọi được.
+- Sau Task 11: Task 12 và 17.1 làm song song. Sau Task 13: Task 14 và Task 15 làm song song.
+- Sau Task 15: Task 16 và 18.2 làm song song; Task 17.4–17.5 (quản trị) làm song song với Task 16.
+- Thứ tự gợi ý theo kế hoạch 15 tuần: Task 11–12 → 13–14 → 15 → 16 → 17 → 18 → 19 (kiểm thử, báo cáo).
