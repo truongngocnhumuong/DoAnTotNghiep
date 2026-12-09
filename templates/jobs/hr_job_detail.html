@@ -167,6 +167,79 @@
                 {% endif %}
             </div>
         </div>
+
+        {# Khối "Hiệu quả tuyển dụng" #}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                <span>Hiệu quả tuyển dụng</span>
+                {% if is_full %}<span class="badge bg-success">Đủ chỉ tiêu</span>{% endif %}
+            </div>
+            <div class="card-body">
+                {% if is_expired %}
+                    <div class="alert alert-danger py-2 small mb-3">
+                        <i class="bi bi-exclamation-octagon me-1"></i>Tin đã hết hạn nộp hồ sơ.
+                    </div>
+                {% elif is_expiring %}
+                    <div class="alert alert-warning py-2 small mb-3">
+                        <i class="bi bi-exclamation-triangle me-1"></i>Sắp hết hạn — còn {{ days_left }} ngày.
+                    </div>
+                {% endif %}
+
+                {# Chỉ số chính #}
+                <div class="row g-2 text-center mb-3">
+                    <div class="col-4">
+                        <div class="border rounded-3 p-2">
+                            <div class="fs-4 fw-bold text-primary">{{ application_count }}</div>
+                            <div class="small text-muted">Hồ sơ</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border rounded-3 p-2">
+                            <div class="fs-4 fw-bold text-success">{{ offered_count }}/{{ headcount }}</div>
+                            <div class="small text-muted">OFFERED / Chỉ tiêu</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border rounded-3 p-2">
+                            {% if avg_score is not None %}
+                                <div class="fs-4 fw-bold text-warning">{{ avg_score }}</div>
+                                <div class="small text-muted">Điểm TB (SCORED)</div>
+                            {% else %}
+                                <div class="fs-4 fw-bold text-muted">—</div>
+                                <div class="small text-muted">chưa có hồ sơ chấm</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                {# Phễu trạng thái #}
+                <div class="small fw-semibold text-muted mb-2">Phễu tuyển dụng</div>
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <span class="badge bg-secondary bg-opacity-75">{{ funnel.APPLIED }}</span>
+                    <span class="small text-muted">APPLIED</span>
+                    <i class="bi bi-arrow-right text-muted"></i>
+                    <span class="badge bg-info text-dark">{{ funnel.REVIEWING }}</span>
+                    <span class="small text-muted">REVIEWING</span>
+                    <i class="bi bi-arrow-right text-muted"></i>
+                    <span class="badge bg-primary">{{ funnel.INTERVIEW }}</span>
+                    <span class="small text-muted">INTERVIEW</span>
+                    <i class="bi bi-arrow-right text-muted"></i>
+                    <span class="badge bg-success">{{ funnel.OFFERED }}</span>
+                    <span class="small text-muted">OFFERED</span>
+                </div>
+
+                {# Hạn nộp #}
+                <hr class="my-3">
+                <div class="d-flex justify-content-between small text-muted">
+                    <span>Hạn nộp: <strong class="text-body">{{ job.deadline|date:"d/m/Y" }}</strong></span>
+                    {% if days_left >= 0 %}
+                        <span>Còn {{ days_left }} ngày</span>
+                    {% else %}
+                        <span class="text-danger">Đã quá hạn</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 

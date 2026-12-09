@@ -2,7 +2,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Count, F, Q
+from django.db.models import Avg, Count, F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -477,6 +477,49 @@ class HRJobDetailView(HRRequiredMixin, DetailView):
             current_status="WITHDRAWN"
         ).count()
         context["status_counts"] = status_counts
+
+        # ── Khối "Hiệu quả tuyển dụng" (Task 18.2 — FR-H7) ───────────────
+        from applications.models import Application
+
+        aggregates = job.applications.aggregate(
+            avg=Avg(
+                "similarity_score",
+                filter=Q(
+                    scoring_status=Application.ScoringStatus.SCORED,
+                    similarity_score__isnull=False,
+                ),
+            ),
+            applied=Count(
+                "id", filter=Q(current_status=Application.Status.APPLIED)
+            ),
+            reviewing=Count(
+                "id", filter=Q(current_status=Application.Status.REVIEWING)
+            ),
+            interview=Count(
+                "id", filter=Q(current_status=Application.Status.INTERVIEW)
+            ),
+            offered=Count(
+                "id", filter=Q(current_status=Application.Status.OFFERED)
+            ),
+        )
+        avg_score = aggregates["avg"]
+        if avg_score is not None:
+            avg_score = round(avg_score, 3)
+        offered_count = aggregates["offered"]
+
+        context["avg_score"] = avg_score
+        context["funnel"] = {
+            "APPLIED": aggregates["applied"],
+            "REVIEWING": aggregates["reviewing"],
+            "INTERVIEW": aggregates["interview"],
+            "OFFERED": offered_count,
+        }
+        context["offered_count"] = offered_count
+        context["headcount"] = job.headcount
+        context["days_left"] = job.days_left
+        context["is_expiring"] = job.is_expiring
+        context["is_expired"] = job.is_expired
+        context["is_full"] = offered_count >= job.headcount
         return context
 
 

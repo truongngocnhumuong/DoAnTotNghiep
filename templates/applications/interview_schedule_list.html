@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Lịch phỏng vấn của tôi — Hệ thống tuyển dụng{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-calendar-event me-2 text-primary"></i>Lịch phỏng vấn của tôi</h1>
+        <p class="text-muted mb-0">Theo dõi, xác nhận và đề nghị đổi lịch phỏng vấn.</p>
+    </div>
+    <a href="{% url 'applications:my-applications' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-file-earmark-text me-1"></i>Hồ sơ của tôi
+    </a>
+</div>
+
+{% if rows %}
+<div class="row g-3">
+    {% for row in rows %}
+    {% with schedule=row.schedule %}
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <h2 class="h6 mb-1 fw-semibold">{{ schedule.round_name }}</h2>
+                        <p class="text-muted small mb-0">
+                            <i class="bi bi-briefcase me-1"></i>{{ schedule.application.job_post.title }}
+                        </p>
+                    </div>
+                    <span class="badge bg-{{ row.badge_color }}
+                        {% if row.badge_color == 'warning' or row.badge_color == 'info' %}text-dark{% endif %}">
+                        {{ schedule.get_status_display }}
+                    </span>
+                </div>
+
+                <dl class="row mt-3 mb-0 small">
+                    <dt class="col-sm-3 text-muted">Thời gian</dt>
+                    <dd class="col-sm-9">
+                        <i class="bi bi-clock me-1"></i>{{ schedule.scheduled_at|date:"d/m/Y H:i" }}
+                    </dd>
+
+                    <dt class="col-sm-3 text-muted">Thời lượng</dt>
+                    <dd class="col-sm-9">{{ schedule.duration_minutes }} phút</dd>
+
+                    <dt class="col-sm-3 text-muted">Hình thức</dt>
+                    <dd class="col-sm-9">
+                        {% if schedule.mode == "ONLINE" %}
+                            <i class="bi bi-camera-video me-1"></i>{{ schedule.get_mode_display }}
+                        {% else %}
+                            <i class="bi bi-geo-alt me-1"></i>{{ schedule.get_mode_display }}
+                        {% endif %}
+                    </dd>
+
+                    {% if schedule.location %}
+                    <dt class="col-sm-3 text-muted">
+                        {% if schedule.mode == "ONLINE" %}Liên kết{% else %}Địa điểm{% endif %}
+                    </dt>
+                    <dd class="col-sm-9">{{ schedule.location }}</dd>
+                    {% endif %}
+
+                    {% if schedule.note %}
+                    <dt class="col-sm-3 text-muted">Ghi chú</dt>
+                    <dd class="col-sm-9">{{ schedule.note }}</dd>
+                    {% endif %}
+                </dl>
+
+                {% if schedule.status == "RESCHEDULE_REQUESTED" %}
+                <div class="alert alert-info py-2 px-3 small mb-3" role="alert">
+                    <i class="bi bi-hourglass-split me-1"></i>
+                    Bạn đã đề nghị đổi sang
+                    <strong>{{ schedule.requested_time|date:"d/m/Y H:i" }}</strong>.
+                    {% if schedule.request_reason %}
+                        <div class="mt-1">Lý do: {{ schedule.request_reason }}</div>
+                    {% endif %}
+                    <div class="mt-1 text-muted">Đang chờ Nhà tuyển dụng xử lý.</div>
+                </div>
+                {% endif %}
+
+                <div class="d-flex gap-2 flex-wrap">
+                    {% if row.can_confirm %}
+                    <form method="post"
+                          action="{% url 'interviews:confirm' schedule.pk %}"
+                          class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-success">
+                            <i class="bi bi-check-circle me-1"></i>Xác nhận lịch
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    {% if row.can_request %}
+                    <a href="{% url 'interviews:reschedule-request' schedule.pk %}"
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-arrow-repeat me-1"></i>Đề nghị đổi lịch
+                    </a>
+                    {% elif schedule.status == "CONFIRMED" %}
+                    <span class="text-muted small align-self-center">
+                        Đã dùng hết {{ MAX_RESCHEDULE_COUNT }} lần đề nghị đổi lịch.
+                    </span>
+                    {% endif %}
+
+                    <a href="{% url 'applications:application-detail' schedule.application.pk %}"
+                       class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-eye me-1"></i>Xem hồ sơ
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endwith %}
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-calendar-x display-5 text-muted d-block mb-3"></i>
+    <h5 class="text-muted mb-3">Bạn chưa có lịch phỏng vấn nào.</h5>
+    <a href="{% url 'applications:my-applications' %}" class="btn btn-primary">
+        <i class="bi bi-file-earmark-text me-1"></i>Xem hồ sơ ứng tuyển
+    </a>
+</div>
+{% endif %}
+{% endblock %}

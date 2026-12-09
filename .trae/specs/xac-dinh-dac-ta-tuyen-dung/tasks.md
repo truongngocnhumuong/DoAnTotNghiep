@@ -88,13 +88,13 @@ Quy ước: `[x]` = phần đã có trong mã nguồn hiện tại (Task 1–10,
   - [x] SubTask 15.5: Cập nhật bảng chuyển trạng thái, Kanban (loại `WITHDRAWN`) và ghi `AuditLog`; bỏ quyền đổi trạng thái/khôi phục/ghi chú của Admin
   - [x] SubTask 15.6: Loại hồ sơ `WITHDRAWN` khỏi corpus TF-IDF và xếp hạng; cập nhật test chấm điểm
 
-- [ ] Task 16: Lịch phỏng vấn (FR-C7, FR-H6).
-  - [ ] SubTask 16.1: HR tạo/sửa/hủy lịch (vòng, thời gian, thời lượng, Online/Offline, địa điểm hoặc liên kết); chặn thời gian quá khứ và lịch hoạt động thứ hai; đặt lịch từ `REVIEWING` tự chuyển `INTERVIEW` trong cùng giao dịch và ghi lịch sử
-  - [ ] SubTask 16.2: Trang “Lịch phỏng vấn” của Ứng viên: xác nhận hoặc đề nghị đổi lịch (giờ đề xuất + lý do, tối đa 2 lần)
-  - [ ] SubTask 16.3: HR xử lý đề nghị đổi lịch: chấp nhận, đề xuất giờ khác, hủy; đánh dấu `COMPLETED`
-  - [ ] SubTask 16.4: Tự hủy lịch đang hoạt động khi hồ sơ `REJECTED` hoặc `WITHDRAWN`
-  - [ ] SubTask 16.5: Ghi chú đánh giá có kết quả và tùy chọn hiển thị cho Ứng viên; Ứng viên chỉ thấy ghi chú được bật; HR cập nhật kết quả cuối bằng chuyển `OFFERED`/`REJECTED` kèm lý do
-  - [ ] SubTask 16.6: Hiển thị lịch trên chi tiết hồ sơ của HR
+- [x] Task 16: Lịch phỏng vấn (FR-C7, FR-H6).
+  - [x] SubTask 16.1: HR tạo/sửa/hủy lịch (vòng, thời gian, thời lượng, Online/Offline, địa điểm hoặc liên kết); chặn thời gian quá khứ và lịch hoạt động thứ hai; đặt lịch từ `REVIEWING` tự chuyển `INTERVIEW` trong cùng giao dịch và ghi lịch sử
+  - [x] SubTask 16.2: Trang “Lịch phỏng vấn” của Ứng viên: xác nhận hoặc đề nghị đổi lịch (giờ đề xuất + lý do, tối đa 2 lần)
+  - [x] SubTask 16.3: HR xử lý đề nghị đổi lịch: chấp nhận, đề xuất giờ khác, hủy; đánh dấu `COMPLETED`
+  - [x] SubTask 16.4: Tự hủy lịch đang hoạt động khi hồ sơ `REJECTED` hoặc `WITHDRAWN`
+  - [x] SubTask 16.5: Ghi chú đánh giá có kết quả và tùy chọn hiển thị cho Ứng viên; Ứng viên chỉ thấy ghi chú được bật; HR cập nhật kết quả cuối bằng chuyển `OFFERED`/`REJECTED` kèm lý do
+  - [x] SubTask 16.6: Hiển thị lịch trên chi tiết hồ sơ của HR
 
 - [ ] Task 17: Thông báo, nhật ký và các chức năng quản trị (FR-C8, FR-A1–A4).
   - [x] SubTask 17.1: `notifications/services.py` với `notify(...)` và `audit(...)`; gọi từ các service nghiệp vụ trong cùng `transaction.atomic()`
@@ -105,7 +105,7 @@ Quy ước: `[x]` = phần đã có trong mã nguồn hiện tại (Task 1–10,
 
 - [ ] Task 18: Dashboard theo vai trò (FR-A3, FR-H3, FR-H7).
   - [ ] SubTask 18.1: Dashboard Admin: thẻ Người dùng/Tin/Đơn, đường xu hướng 7 ngày, cột số đơn theo ngày, vành khuyên phân loại người dùng, hồ sơ theo trạng thái, top tin thu hút, số tài khoản bị khóa
-  - [ ] SubTask 18.2: Dashboard HR (chỉ công ty mình): thẻ tổng quan, phân bố trạng thái, hồ sơ theo tin; bảng hiệu quả theo từng tin (số hồ sơ, phễu, `OFFERED/headcount`, điểm trung bình `SCORED`, hạn nộp, ngày còn lại, cảnh báo); khối “Hiệu quả tuyển dụng” trong chi tiết tin; biểu đồ so sánh giữa các tin
+  - [x] SubTask 18.2: Dashboard HR (chỉ công ty mình): thẻ tổng quan, phân bố trạng thái, hồ sơ theo tin; bảng hiệu quả theo từng tin (số hồ sơ, phễu, `OFFERED/headcount`, điểm trung bình `SCORED`, hạn nộp, ngày còn lại, cảnh báo); khối “Hiệu quả tuyển dụng” trong chi tiết tin; biểu đồ so sánh giữa các tin
   - [ ] SubTask 18.3: Tỷ lệ OFFERED (tùy chọn) không tính `WITHDRAWN`; xử lý trạng thái rỗng
   - [ ] SubTask 18.4: Điều hướng sau đăng nhập: `ADMIN`/`HR` → `/dashboard/`, `CANDIDATE` → `/`
 

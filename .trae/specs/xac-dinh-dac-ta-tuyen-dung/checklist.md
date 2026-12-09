@@ -43,8 +43,8 @@
 - [x] Theo dõi trạng thái và lịch sử; chỉ thấy hồ sơ của mình (kể cả khi đoán URL)
 - [x] Rút hồ sơ khi `APPLIED`/`REVIEWING` (có xác nhận); không nộp lại tin đã rút
 7. Lịch phỏng vấn (FR-C7)
-- [ ] Xem danh sách lịch phỏng vấn của mình; xác nhận lịch; đề nghị đổi lịch kèm giờ đề xuất và lý do (tối đa 2 lần)
-- [ ] Chỉ xem ghi chú phỏng vấn có bật hiển thị cho ứng viên
+- [x] Xem danh sách lịch phỏng vấn của mình; xác nhận lịch; đề nghị đổi lịch kèm giờ đề xuất và lý do (tối đa 2 lần)
+- [x] Chỉ xem ghi chú phỏng vấn có bật hiển thị cho ứng viên
 8. Thông báo (FR-C8)
 - [ ] Nhận thông báo khi trạng thái hồ sơ đổi, khi có lịch phỏng vấn mới/đổi/hủy; chuông có số chưa đọc; chỉ xem thông báo của mình
 
@@ -65,14 +65,14 @@
 - [x] Kanban 5 cột; hồ sơ `WITHDRAWN` không hiện; mỗi lần kéo thả sinh đúng một lịch sử với `changed_by` là HR
 - [x] Từ chối và khôi phục `REJECTED` qua thao tác riêng có xác nhận
 6. Lịch phỏng vấn, ghi chú, kết quả (FR-H6)
-- [ ] Tạo, sửa, hủy lịch; xử lý đề nghị đổi lịch (chấp nhận, đề xuất giờ khác, hủy); đánh dấu hoàn thành
-- [ ] Đặt lịch từ `REVIEWING` tự chuyển `INTERVIEW` và ghi lịch sử; hồ sơ `REJECTED` hủy lịch đang hoạt động
-- [ ] Ghi chú có kết quả đánh giá và tùy chọn hiển thị cho ứng viên; cập nhật kết quả `OFFERED`/`REJECTED` kèm lý do
+- [x] Tạo, sửa, hủy lịch; xử lý đề nghị đổi lịch (chấp nhận, đề xuất giờ khác, hủy); đánh dấu hoàn thành
+- [x] Đặt lịch từ `REVIEWING` tự chuyển `INTERVIEW` và ghi lịch sử; hồ sơ `REJECTED` hủy lịch đang hoạt động
+- [x] Ghi chú có kết quả đánh giá và tùy chọn hiển thị cho ứng viên; cập nhật kết quả `OFFERED`/`REJECTED` kèm lý do
 7. Thống kê theo từng công việc (FR-H7)
-- [ ] Mỗi tin có: số hồ sơ, phễu trạng thái, tiến độ chỉ tiêu, điểm trung bình chỉ tính `SCORED`, số ngày còn lại
-- [ ] Dashboard HR có biểu đồ phân bố trạng thái và so sánh hồ sơ giữa các tin
+- [x] Mỗi tin có: số hồ sơ, phễu trạng thái, tiến độ chỉ tiêu, điểm trung bình chỉ tính `SCORED`, số ngày còn lại
+- [x] Dashboard HR có biểu đồ phân bố trạng thái và so sánh hồ sơ giữa các tin
 Phân quyền và thông báo
-- [ ] **HR chỉ thấy và thao tác dữ liệu của công ty mình** (tin, hồ sơ, CV, Kanban, ghi chú, lịch, dashboard); đoán URL công ty khác trả 404
+- [x] **HR chỉ thấy và thao tác dữ liệu của công ty mình** (tin, hồ sơ, CV, Kanban, ghi chú, lịch, dashboard); đoán URL công ty khác trả 404
 - [ ] Nhận thông báo khi có hồ sơ mới, hồ sơ bị rút, Ứng viên xác nhận/đề nghị đổi lịch, Admin đóng tin
 
 ## E. Quản trị viên (4 chức năng đề tài)

@@ -12,13 +12,15 @@ import json
 import calendar
 from datetime import date, timedelta
 
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.db.models.functions import TruncDate, TruncMonth
+from django.http import Http404
 from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.views.generic import TemplateView
 
 from accounts.mixins import StaffRequiredMixin
+from accounts.models import User
 from applications.models import Application
 from jobs.models import JobPost
 
@@ -122,6 +124,84 @@ def _build_time_series(period: str, start: date, end: date):
     return labels, data
 
 
+def _get_hr_company(user):
+    """Trả về công ty của HR; 404 nếu tài khoản chưa có doanh nghiệp."""
+    company = getattr(user, "company", None)
+    if company is None:
+        raise Http404("Tài khoản chưa có thông tin doanh nghiệp.")
+    return company
+
+
+def _hr_job_performance_rows(company):
+    """
+    Dựng danh sách hiệu quả tuyển dụng theo từng tin của một công ty.
+
+    Mỗi phần tử: {"job", "application_count", "funnel", "offered", "headcount",
+    "avg_score", "deadline", "days_left", "is_expiring", "is_expired", "is_full"}.
+    Dùng annotate để tránh N+1; application_count/funnel loại hồ sơ WITHDRAWN,
+    avg_score chỉ tính hồ sơ SCORED có điểm.
+    """
+    jobs = (
+        JobPost.objects.filter(company=company)
+        .annotate(
+            application_count=Count(
+                "applications",
+                filter=~Q(applications__current_status=Application.Status.WITHDRAWN),
+            ),
+            funnel_applied=Count(
+                "applications",
+                filter=Q(applications__current_status=Application.Status.APPLIED),
+            ),
+            funnel_reviewing=Count(
+                "applications",
+                filter=Q(applications__current_status=Application.Status.REVIEWING),
+            ),
+            funnel_interview=Count(
+                "applications",
+                filter=Q(applications__current_status=Application.Status.INTERVIEW),
+            ),
+            funnel_offered=Count(
+                "applications",
+                filter=Q(applications__current_status=Application.Status.OFFERED),
+            ),
+            avg_score=Avg(
+                "applications__similarity_score",
+                filter=Q(
+                    applications__scoring_status=Application.ScoringStatus.SCORED,
+                    applications__similarity_score__isnull=False,
+                ),
+            ),
+        )
+        .order_by("-created_at")
+    )
+
+    rows = []
+    for job in jobs:
+        avg = job.avg_score
+        if avg is not None:
+            avg = round(avg, 3)
+        offered = job.funnel_offered
+        rows.append({
+            "job": job,
+            "application_count": job.application_count,
+            "funnel": {
+                "APPLIED": job.funnel_applied,
+                "REVIEWING": job.funnel_reviewing,
+                "INTERVIEW": job.funnel_interview,
+                "OFFERED": job.funnel_offered,
+            },
+            "offered": offered,
+            "headcount": job.headcount,
+            "avg_score": avg,
+            "deadline": job.deadline,
+            "days_left": job.days_left,
+            "is_expiring": job.is_expiring,
+            "is_expired": job.is_expired,
+            "is_full": offered >= job.headcount,
+        })
+    return rows
+
+
 class DashboardView(StaffRequiredMixin, TemplateView):
     template_name = "dashboard/index.html"
 
@@ -200,9 +280,21 @@ class DashboardView(StaffRequiredMixin, TemplateView):
 
         return period, start, end, filter_value, period_display, error_msg
 
+    def get_template_names(self):
+        """HR thấy dashboard riêng của công ty; Admin dùng dashboard toàn hệ thống."""
+        if getattr(self.request.user, "role", None) == User.Role.HR:
+            return ["dashboard/hr_dashboard.html"]
+        return ["dashboard/index.html"]
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        if getattr(self.request.user, "role", None) == User.Role.HR:
+            self._build_hr_context(context)
+        else:
+            self._build_admin_context(context)
+        return context
 
+    def _build_admin_context(self, context):
         # ── 8.1a Thống kê tổng quan ──────────────────────────────────────
         total_jobs         = JobPost.objects.count()
         open_jobs          = JobPost.objects.filter(status=JobPost.Status.OPEN).count()
@@ -301,4 +393,98 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             "chart_time_data":   mark_safe(json.dumps(time_data)),
         })
         return context
+
+    def _build_hr_context(self, context):
+        """Context dashboard riêng cho HR — chỉ dữ liệu công ty mình (FR-H3, FR-H7)."""
+        company = _get_hr_company(self.request.user)
+
+        company_jobs = JobPost.objects.filter(company=company)
+        total_jobs = company_jobs.count()
+        open_jobs = company_jobs.filter(status=JobPost.Status.OPEN).count()
+
+        company_applications = Application.objects.filter(job_post__company=company)
+        total_applications = company_applications.exclude(
+            current_status=Application.Status.WITHDRAWN
+        ).count()
+
+        status_counts = {
+            status: company_applications.filter(current_status=status).count()
+            for status, _ in Application.Status.choices
+        }
+
+        # Tỷ lệ OFFERED — tránh chia cho 0.
+        offered_count = status_counts.get(Application.Status.OFFERED, 0)
+        offered_rate = (
+            round(offered_count / total_applications * 100, 1)
+            if total_applications > 0
+            else None
+        )
+
+        # Điểm phù hợp trung bình — chỉ hồ sơ đã chấm (SCORED) có điểm.
+        avg_score_result = company_applications.filter(
+            scoring_status=Application.ScoringStatus.SCORED,
+            similarity_score__isnull=False,
+        ).aggregate(avg=Avg("similarity_score"))
+        avg_score = avg_score_result["avg"]
+        if avg_score is not None:
+            avg_score = round(avg_score, 3)
+
+        # ── Phân bố hồ sơ theo trạng thái (kèm WITHDRAWN) ────────────────
+        status_colors = {
+            Application.Status.APPLIED:   "#6c757d",
+            Application.Status.REVIEWING: "#0dcaf0",
+            Application.Status.INTERVIEW: "#0d6efd",
+            Application.Status.OFFERED:   "#198754",
+            Application.Status.REJECTED:  "#dc3545",
+            Application.Status.WITHDRAWN: "#adb5bd",
+        }
+        status_css = {
+            Application.Status.APPLIED:   "secondary",
+            Application.Status.REVIEWING: "info",
+            Application.Status.INTERVIEW: "primary",
+            Application.Status.OFFERED:   "success",
+            Application.Status.REJECTED:  "danger",
+            Application.Status.WITHDRAWN: "secondary",
+        }
+        status_rows = [
+            {
+                "status": s,
+                "label": l,
+                "count": status_counts.get(s, 0),
+                "css": status_css.get(s, "light"),
+            }
+            for s, l in Application.Status.choices
+        ]
+        status_labels_list = [l for _, l in Application.Status.choices]
+        status_data_list = [status_counts.get(s, 0) for s, _ in Application.Status.choices]
+        status_color_list = [status_colors.get(s, "#aaa") for s, _ in Application.Status.choices]
+        has_status_data = any(status_data_list)
+
+        # ── Hiệu quả tuyển dụng theo từng tin ────────────────────────────
+        job_performance = _hr_job_performance_rows(company)
+        job_chart_labels = [
+            row["job"].title[:30] + ("…" if len(row["job"].title) > 30 else "")
+            for row in job_performance
+        ]
+        job_chart_data = [row["application_count"] for row in job_performance]
+        has_job_data = any(job_chart_data)
+
+        context.update({
+            "company":            company,
+            "total_jobs":         total_jobs,
+            "open_jobs":          open_jobs,
+            "total_applications": total_applications,
+            "offered_count":      offered_count,
+            "offered_rate":       offered_rate,
+            "avg_score":          avg_score,
+            "status_rows":        status_rows,
+            "job_performance":    job_performance,
+            "has_status_data":    has_status_data,
+            "has_job_data":       has_job_data,
+            "chart_status_labels": mark_safe(json.dumps(status_labels_list, ensure_ascii=False)),
+            "chart_status_data":   mark_safe(json.dumps(status_data_list)),
+            "chart_status_colors": mark_safe(json.dumps(status_color_list)),
+            "chart_job_labels":    mark_safe(json.dumps(job_chart_labels, ensure_ascii=False)),
+            "chart_job_data":      mark_safe(json.dumps(job_chart_data)),
+        })
 

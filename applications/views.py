@@ -19,7 +19,7 @@ import os
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
@@ -34,14 +34,27 @@ from accounts.mixins import (
     HRRequiredMixin,
 )
 from accounts.models import User
-from applications.forms import ApplicationForm
+from applications.forms import (
+    ApplicationForm,
+    InterviewScheduleForm,
+    RescheduleDecisionForm,
+    RescheduleRequestForm,
+)
 from applications.models import (
     Application,
     ApplicationStatusHistory,
     InterviewNote,
     InterviewSchedule,
 )
-from applications.services import rescore_job
+from applications.services import (
+    cancel_interview_schedule,
+    complete_interview_schedule,
+    confirm_interview_schedule,
+    create_interview_schedule,
+    process_interview_reschedule,
+    request_interview_reschedule,
+    rescore_job,
+)
 from jobs.models import JobPost
 from notifications.services import AuditAction, NotificationType, audit, notify
 
@@ -93,6 +106,26 @@ STATUS_BADGE_COLORS = {
     Application.Status.REJECTED:  "danger",
     Application.Status.WITHDRAWN: "dark",
 }
+
+# Màu badge trạng thái lịch phỏng vấn
+SCHEDULE_BADGE_COLORS = {
+    InterviewSchedule.Status.PROPOSED:             "warning",
+    InterviewSchedule.Status.CONFIRMED:            "success",
+    InterviewSchedule.Status.RESCHEDULE_REQUESTED: "info",
+    InterviewSchedule.Status.CANCELLED:            "secondary",
+    InterviewSchedule.Status.COMPLETED:            "primary",
+}
+
+# Số lần đề nghị đổi lịch tối đa (khớp với services.MAX_RESCHEDULE_COUNT)
+MAX_RESCHEDULE_COUNT = 2
+
+
+def _first_error_message(exc):
+    """Lấy thông điệp lỗi đầu tiên từ một `ValidationError`."""
+    messages_list = getattr(exc, "messages", None)
+    if messages_list:
+        return messages_list[0]
+    return str(exc)
 
 
 def _get_hr_company(user):
@@ -408,6 +441,14 @@ class ApplicationDetailView(ApplicationQuerysetMixin, DetailView):
         context["public_notes"] = app.interview_notes.filter(
             is_visible_to_candidate=True
         ).select_related("created_by").order_by("-created_at")
+        # Lịch phỏng vấn của hồ sơ
+        context["schedules"] = app.schedules.select_related("created_by").order_by(
+            "-scheduled_at"
+        )
+        context["has_active_schedule"] = app.schedules.filter(
+            status__in=ACTIVE_SCHEDULE_STATUSES
+        ).exists()
+        context["schedule_badge_colors"] = SCHEDULE_BADGE_COLORS
         return context
 
 
@@ -706,3 +747,223 @@ class AddInterviewNoteView(HRRequiredMixin, View):
         )
         messages.success(request, "Đã thêm ghi chú phỏng vấn thành công.")
         return redirect("applications:application-detail", pk=pk)
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Task 16 — Lịch phỏng vấn (Ứng viên)
+# ════════════════════════════════════════════════════════════════════════════
+
+class CandidateInterviewScheduleListView(CandidateRequiredMixin, ListView):
+    """Danh sách lịch phỏng vấn của chính ứng viên đang đăng nhập."""
+
+    model = InterviewSchedule
+    template_name = "applications/interview_schedule_list.html"
+    context_object_name = "schedules"
+
+    def get_queryset(self):
+        return (
+            InterviewSchedule.objects.filter(application__candidate=self.request.user)
+            .select_related("application__job_post", "created_by")
+            .order_by("-scheduled_at")
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        rows = []
+        for schedule in self.object_list:
+            rows.append({
+                "schedule": schedule,
+                "badge_color": SCHEDULE_BADGE_COLORS.get(schedule.status, "secondary"),
+                "can_confirm": schedule.status == InterviewSchedule.Status.PROPOSED,
+                "can_request": (
+                    schedule.status in {
+                        InterviewSchedule.Status.PROPOSED,
+                        InterviewSchedule.Status.CONFIRMED,
+                    }
+                    and schedule.reschedule_count < MAX_RESCHEDULE_COUNT
+                ),
+            })
+        context["rows"] = rows
+        context["MAX_RESCHEDULE_COUNT"] = MAX_RESCHEDULE_COUNT
+        return context
+
+
+class ConfirmInterviewScheduleView(CandidateRequiredMixin, View):
+    """Ứng viên xác nhận lịch phỏng vấn (POST)."""
+
+    def post(self, request, sid):
+        schedule = get_object_or_404(
+            InterviewSchedule.objects.select_related(
+                "application__job_post", "application__candidate"
+            ),
+            pk=sid,
+            application__candidate=request.user,
+        )
+        try:
+            confirm_interview_schedule(schedule, request.user)
+        except ValidationError as exc:
+            messages.error(request, _first_error_message(exc))
+        else:
+            messages.success(request, "Đã xác nhận lịch phỏng vấn.")
+        return redirect("interviews:list")
+
+
+class RequestInterviewRescheduleView(CandidateRequiredMixin, View):
+    """Ứng viên gửi đề nghị đổi lịch phỏng vấn."""
+
+    template_name = "applications/interview_schedule_request.html"
+
+    def _get_schedule(self, sid):
+        return get_object_or_404(
+            InterviewSchedule.objects.select_related("application__job_post"),
+            pk=sid,
+            application__candidate=self.request.user,
+        )
+
+    def get(self, request, sid):
+        schedule = self._get_schedule(sid)
+        form = RescheduleRequestForm()
+        return render(request, self.template_name, {"schedule": schedule, "form": form})
+
+    def post(self, request, sid):
+        schedule = self._get_schedule(sid)
+        form = RescheduleRequestForm(request.POST)
+        if not form.is_valid():
+            return render(
+                request, self.template_name, {"schedule": schedule, "form": form}
+            )
+        try:
+            request_interview_reschedule(
+                schedule,
+                request.user,
+                form.cleaned_data["requested_time"],
+                form.cleaned_data.get("request_reason", ""),
+            )
+        except ValidationError as exc:
+            messages.error(request, _first_error_message(exc))
+            return redirect("interviews:list")
+        messages.success(request, "Đã gửi đề nghị đổi lịch phỏng vấn.")
+        return redirect("interviews:list")
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Task 16 — Lịch phỏng vấn (HR)
+# ════════════════════════════════════════════════════════════════════════════
+
+class HRInterviewScheduleCreateView(HRRequiredMixin, View):
+    """HR tạo lịch phỏng vấn cho hồ sơ thuộc công ty mình."""
+
+    template_name = "applications/interview_schedule_form.html"
+
+    def _get_application(self, pk):
+        company = _get_hr_company(self.request.user)
+        return get_object_or_404(
+            Application.objects.select_related("job_post", "candidate"),
+            pk=pk,
+            job_post__company=company,
+        )
+
+    def _has_active_schedule(self, application):
+        return application.schedules.filter(
+            status__in=ACTIVE_SCHEDULE_STATUSES
+        ).exists()
+
+    def get(self, request, pk):
+        application = self._get_application(pk)
+        if self._has_active_schedule(application):
+            messages.warning(request, "Hồ sơ đang có một lịch phỏng vấn chưa kết thúc.")
+            return redirect("applications:application-detail", pk=pk)
+        if application.current_status not in {
+            Application.Status.INTERVIEW,
+            Application.Status.REVIEWING,
+        }:
+            messages.warning(
+                request, "Chỉ có thể đặt lịch cho hồ sơ đang xem xét hoặc phỏng vấn."
+            )
+            return redirect("applications:application-detail", pk=pk)
+        form = InterviewScheduleForm()
+        return render(request, self.template_name, {"form": form, "application": application})
+
+    def post(self, request, pk):
+        application = self._get_application(pk)
+        form = InterviewScheduleForm(request.POST)
+        if not form.is_valid():
+            return render(
+                request, self.template_name, {"form": form, "application": application}
+            )
+        try:
+            create_interview_schedule(
+                application,
+                request.user,
+                round_name=form.cleaned_data["round_name"],
+                scheduled_at=form.cleaned_data["scheduled_at"],
+                duration_minutes=form.cleaned_data["duration_minutes"],
+                mode=form.cleaned_data["mode"],
+                location=form.cleaned_data.get("location", ""),
+                note=form.cleaned_data.get("note", ""),
+            )
+        except ValidationError as exc:
+            messages.error(request, _first_error_message(exc))
+            return render(
+                request, self.template_name, {"form": form, "application": application}
+            )
+        messages.success(request, "Đã tạo lịch phỏng vấn và thông báo cho ứng viên.")
+        return redirect("applications:application-detail", pk=pk)
+
+
+class HRInterviewScheduleManageView(HRRequiredMixin, View):
+    """HR xử lý lịch phỏng vấn: chấp nhận/đề xuất giờ khác/hủy/hoàn thành."""
+
+    template_name = "applications/interview_schedule_manage.html"
+
+    def _get_schedule(self, sid):
+        company = _get_hr_company(self.request.user)
+        return get_object_or_404(
+            InterviewSchedule.objects.select_related(
+                "application__job_post", "application__candidate", "created_by"
+            ),
+            pk=sid,
+            application__job_post__company=company,
+        )
+
+    def get(self, request, sid):
+        schedule = self._get_schedule(sid)
+        form = RescheduleDecisionForm()
+        return render(request, self.template_name, {"schedule": schedule, "form": form})
+
+    def post(self, request, sid):
+        schedule = self._get_schedule(sid)
+        action = (request.POST.get("action") or "").strip()
+        reason = (request.POST.get("reason") or "").strip()
+
+        try:
+            if action == "accept":
+                process_interview_reschedule(
+                    schedule, request.user, "accept", reason=reason
+                )
+            elif action == "propose":
+                form = RescheduleDecisionForm(request.POST)
+                if not form.is_valid():
+                    return render(
+                        request, self.template_name, {"schedule": schedule, "form": form}
+                    )
+                process_interview_reschedule(
+                    schedule,
+                    request.user,
+                    "propose",
+                    new_time=form.cleaned_data["new_time"],
+                    reason=reason,
+                )
+            elif action == "cancel":
+                cancel_interview_schedule(schedule, request.user, reason)
+            elif action == "complete":
+                complete_interview_schedule(schedule, request.user)
+            else:
+                messages.error(request, "Hành động không hợp lệ.")
+                return redirect("applications:schedule-manage", sid=sid)
+        except ValidationError as exc:
+            messages.error(request, _first_error_message(exc))
+            return redirect("applications:schedule-manage", sid=sid)
+
+        messages.success(request, "Đã cập nhật lịch phỏng vấn.")
+        return redirect("applications:application-detail", pk=schedule.application_id)

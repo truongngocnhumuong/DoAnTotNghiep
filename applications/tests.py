@@ -9,6 +9,7 @@ Kiểm thử app Hồ sơ ứng tuyển (Task 15):
   • Pipeline chấm điểm: hồ sơ WITHDRAWN bị loại khỏi corpus và xếp hạng.
 """
 
+import json
 import shutil
 import tempfile
 from datetime import timedelta
@@ -22,10 +23,16 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import CandidateCV, Company, User
-from applications.models import Application, ApplicationStatusHistory, InterviewNote
-from applications.services import rescore_job
+from applications.models import (
+    Application,
+    ApplicationStatusHistory,
+    InterviewNote,
+    InterviewSchedule,
+)
+from applications.services import request_interview_reschedule, rescore_job
 from jobs.models import JobPost
 from notifications.models import Notification
+from notifications.services import NotificationType
 
 # Văn bản JD/CV đủ dài (>= MIN_TEXT_LENGTH = 100 ký tự sau tiền xử lý).
 JOB_TEXT = (
@@ -126,6 +133,21 @@ class ApplicationTestBase(MediaRootMixin, TestCase):
         }
         defaults.update(overrides)
         return Application.objects.create(**defaults)
+
+    def _make_schedule(self, application=None, **overrides):
+        application = application or self.application
+        defaults = {
+            "application": application,
+            "round_name": "Vòng 1",
+            "scheduled_at": timezone.now() + timedelta(days=2),
+            "duration_minutes": 60,
+            "mode": InterviewSchedule.Mode.ONLINE,
+            "location": "https://meet.example.com/abc",
+            "status": InterviewSchedule.Status.PROPOSED,
+            "created_by": self.hr,
+        }
+        defaults.update(overrides)
+        return InterviewSchedule.objects.create(**defaults)
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -536,3 +558,230 @@ class ScoringPipelineTests(ApplicationTestBase):
         self.assertEqual(
             self.application.scoring_status, Application.ScoringStatus.SCORED
         )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Lịch phỏng vấn (Task 16 — FR-C7, FR-H6)
+# ════════════════════════════════════════════════════════════════════════════
+
+class InterviewScheduleTests(ApplicationTestBase):
+    def _post_schedule(self, application=None, **overrides):
+        application = application or self.application
+        scheduled_at = timezone.now() + timedelta(days=2)
+        data = {
+            "round_name": "Vòng 1 — Phỏng vấn kỹ thuật",
+            "scheduled_at": scheduled_at.strftime("%Y-%m-%dT%H:%M"),
+            "duration_minutes": 60,
+            "mode": InterviewSchedule.Mode.ONLINE,
+            "location": "https://meet.example.com/abc",
+            "note": "",
+        }
+        data.update(overrides)
+        url = reverse("applications:schedule-create", args=[application.pk])
+        return self.client.post(url, data)
+
+    # ── Tạo lịch ───────────────────────────────────────────────────────────
+    def test_create_from_reviewing_moves_to_interview_and_notifies(self):
+        Application.objects.filter(pk=self.application.pk).update(
+            current_status=Application.Status.REVIEWING
+        )
+        self.client.force_login(self.hr)
+        response = self._post_schedule()
+        self.assertRedirects(
+            response,
+            reverse("applications:application-detail", args=[self.application.pk]),
+        )
+
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.current_status, Application.Status.INTERVIEW)
+
+        schedule = self.application.schedules.get()
+        self.assertEqual(schedule.status, InterviewSchedule.Status.PROPOSED)
+        self.assertEqual(schedule.created_by_id, self.hr.pk)
+
+        self.assertEqual(
+            self.application.status_history.filter(
+                from_status=Application.Status.REVIEWING,
+                to_status=Application.Status.INTERVIEW,
+            ).count(),
+            1,
+        )
+        self.assertTrue(
+            Notification.objects.filter(
+                recipient=self.candidate,
+                type=NotificationType.INTERVIEW_SCHEDULED,
+            ).exists()
+        )
+
+    def test_cannot_create_schedule_in_past(self):
+        Application.objects.filter(pk=self.application.pk).update(
+            current_status=Application.Status.INTERVIEW
+        )
+        self.client.force_login(self.hr)
+        past = (timezone.now() - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
+        response = self._post_schedule(scheduled_at=past)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.application.schedules.count(), 0)
+
+    def test_cannot_create_second_active_schedule(self):
+        Application.objects.filter(pk=self.application.pk).update(
+            current_status=Application.Status.INTERVIEW
+        )
+        self._make_schedule(self.application, status=InterviewSchedule.Status.PROPOSED)
+        self.client.force_login(self.hr)
+
+        get_url = reverse("applications:schedule-create", args=[self.application.pk])
+        self.assertRedirects(
+            self.client.get(get_url),
+            reverse("applications:application-detail", args=[self.application.pk]),
+        )
+
+        self._post_schedule()
+        self.assertEqual(self.application.schedules.count(), 1)
+
+    def test_create_requires_hr_of_owning_company(self):
+        Application.objects.filter(pk=self.application.pk).update(
+            current_status=Application.Status.INTERVIEW
+        )
+        self.client.force_login(self.other_hr)
+        url = reverse("applications:schedule-create", args=[self.application.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    # ── Xác nhận ───────────────────────────────────────────────────────────
+    def test_candidate_confirms_schedule(self):
+        schedule = self._make_schedule(
+            self.application, status=InterviewSchedule.Status.PROPOSED
+        )
+        self.client.force_login(self.candidate)
+        url = reverse("interviews:confirm", args=[schedule.pk])
+        response = self.client.post(url)
+        self.assertRedirects(response, reverse("interviews:list"))
+
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.status, InterviewSchedule.Status.CONFIRMED)
+        self.assertTrue(
+            Notification.objects.filter(
+                recipient=self.hr, type=NotificationType.INTERVIEW_CONFIRMED
+            ).exists()
+        )
+
+    # ── Đề nghị đổi lịch ───────────────────────────────────────────────────
+    def test_reschedule_request_then_hr_accepts(self):
+        schedule = self._make_schedule(
+            self.application, status=InterviewSchedule.Status.PROPOSED
+        )
+        new_time = timezone.now() + timedelta(days=5)
+
+        self.client.force_login(self.candidate)
+        url = reverse("interviews:reschedule-request", args=[schedule.pk])
+        response = self.client.post(
+            url,
+            {
+                "requested_time": new_time.strftime("%Y-%m-%dT%H:%M"),
+                "request_reason": "Trùng lịch công tác",
+            },
+        )
+        self.assertRedirects(response, reverse("interviews:list"))
+
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.status, InterviewSchedule.Status.RESCHEDULE_REQUESTED)
+        self.assertEqual(schedule.reschedule_count, 1)
+        self.assertIsNotNone(schedule.requested_time)
+
+        self.client.force_login(self.hr)
+        manage_url = reverse("applications:schedule-manage", args=[schedule.pk])
+        response = self.client.post(manage_url, {"action": "accept"})
+        self.assertRedirects(
+            response,
+            reverse("applications:application-detail", args=[self.application.pk]),
+        )
+
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.status, InterviewSchedule.Status.CONFIRMED)
+        self.assertEqual(schedule.scheduled_at, schedule.requested_time)
+
+    def test_reschedule_limit_blocks_third_request(self):
+        schedule = self._make_schedule(
+            self.application,
+            status=InterviewSchedule.Status.CONFIRMED,
+            reschedule_count=2,
+        )
+        self.client.force_login(self.candidate)
+        url = reverse("interviews:reschedule-request", args=[schedule.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+        new_time = timezone.now() + timedelta(days=5)
+        self.client.post(
+            url, {"requested_time": new_time.strftime("%Y-%m-%dT%H:%M")}
+        )
+
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.reschedule_count, 2)
+        self.assertEqual(schedule.status, InterviewSchedule.Status.CONFIRMED)
+
+        # Tầng service cũng phải chặn
+        with self.assertRaises(ValidationError):
+            request_interview_reschedule(schedule, self.candidate, new_time, "")
+
+    def test_other_company_hr_cannot_manage_schedule(self):
+        schedule = self._make_schedule(self.application)
+        self.client.force_login(self.other_hr)
+        url = reverse("applications:schedule-manage", args=[schedule.pk])
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    # ── Tự động hủy khi hồ sơ bị từ chối / rút ─────────────────────────────
+    def test_rejected_application_cancels_active_schedule(self):
+        Application.objects.filter(pk=self.application.pk).update(
+            current_status=Application.Status.INTERVIEW
+        )
+        schedule = self._make_schedule(
+            self.application, status=InterviewSchedule.Status.CONFIRMED
+        )
+        self.client.force_login(self.hr)
+        url = reverse("applications:update-status")
+        response = self.client.post(
+            url,
+            data=json.dumps(
+                {
+                    "application_id": self.application.pk,
+                    "new_status": Application.Status.REJECTED,
+                    "note": "Không phù hợp",
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.status, InterviewSchedule.Status.CANCELLED)
+
+    def test_withdraw_cancels_active_schedule(self):
+        schedule = self._make_schedule(
+            self.application, status=InterviewSchedule.Status.PROPOSED
+        )
+        self.client.force_login(self.candidate)
+        url = reverse("applications:withdraw", args=[self.application.pk])
+        response = self.client.post(url)
+        self.assertRedirects(response, reverse("applications:my-applications"))
+
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.status, InterviewSchedule.Status.CANCELLED)
+
+    # ── Phân quyền & danh sách ứng viên ────────────────────────────────────
+    def test_other_candidate_cannot_manage_schedule(self):
+        schedule = self._make_schedule(self.application)
+        self.client.force_login(self.other_candidate)
+        confirm_url = reverse("interviews:confirm", args=[schedule.pk])
+        self.assertEqual(self.client.post(confirm_url).status_code, 404)
+        reschedule_url = reverse("interviews:reschedule-request", args=[schedule.pk])
+        self.assertEqual(self.client.get(reschedule_url).status_code, 404)
+
+    def test_candidate_schedule_list_shows_only_own(self):
+        self._make_schedule(self.application)
+        other_application = self._make_application(self.other_candidate, self.other_cv)
+        self._make_schedule(other_application, created_by=self.other_hr)
+
+        self.client.force_login(self.candidate)
+        response = self.client.get(reverse("interviews:list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["schedules"]), 1)

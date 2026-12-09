@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.forms import DjangoAdminUserCreationForm
-from accounts.models import User, normalize_user_email
+from accounts.models import Company, User, normalize_user_email
 
 
 class UserModelTests(TestCase):
@@ -109,13 +109,14 @@ class AuthenticationFlowTests(TestCase):
             full_name="Admin Mot",
             role=User.Role.ADMIN,
         )
-        User.objects.create_user(
+        hr_login = User.objects.create_user(
             username="hrlogin",
             email="hrlogin@mail.com",
             password="MatKhauManh123",
             full_name="HR Login",
             role=User.Role.HR,
         )
+        Company.objects.create(owner=hr_login, name="Cong ty HR Login")
         User.objects.create_user(
             username="uvlogin",
             email="uvlogin@mail.com",
@@ -168,13 +169,14 @@ class AuthenticationFlowTests(TestCase):
             full_name="UV Block",
             role=User.Role.CANDIDATE,
         )
-        User.objects.create_user(
+        hr_block = User.objects.create_user(
             username="hrblock",
             email="hrblock@mail.com",
             password="MatKhauManh123",
             full_name="HR Block",
             role=User.Role.HR,
         )
+        Company.objects.create(owner=hr_block, name="Cong ty HR Block")
         self.client.login(username="uvblock", password="MatKhauManh123")
         self.assertEqual(self.client.get(reverse("accounts:user-list")).status_code, 403)
         self.assertEqual(self.client.get(reverse("dashboard:index")).status_code, 403)

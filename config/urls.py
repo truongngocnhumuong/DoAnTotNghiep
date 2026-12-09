@@ -16,6 +16,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
     path("tai-khoan/", include("accounts.urls_account")),
+    path("ung-vien/lich-phong-van/", include("applications.urls_interview")),
     path("ung-vien/", include("accounts.urls_candidate")),
     path("quan-ly/cong-ty/", include("accounts.urls_hr")),
     path("applications/", include("applications.urls")),

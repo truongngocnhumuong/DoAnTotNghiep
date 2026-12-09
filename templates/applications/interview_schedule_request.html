@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Đề nghị đổi lịch phỏng vấn{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+
+        <nav aria-label="Đường dẫn" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'interviews:list' %}">Lịch phỏng vấn</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Đề nghị đổi lịch</li>
+            </ol>
+        </nav>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-arrow-repeat me-2 text-primary"></i>Đề nghị đổi lịch phỏng vấn
+            </div>
+            <div class="card-body">
+
+                <dl class="row small mb-3">
+                    <dt class="col-sm-4 text-muted">Vòng phỏng vấn</dt>
+                    <dd class="col-sm-8 fw-semibold">{{ schedule.round_name }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Vị trí</dt>
+                    <dd class="col-sm-8">{{ schedule.application.job_post.title }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Thời gian hiện tại</dt>
+                    <dd class="col-sm-8">{{ schedule.scheduled_at|date:"d/m/Y H:i" }}</dd>
+                </dl>
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                            <div><i class="bi bi-x-circle me-1"></i>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="{{ form.requested_time.id_for_label }}"
+                               class="form-label fw-semibold">
+                            {{ form.requested_time.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.requested_time }}
+                        {% if form.requested_time.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.requested_time.errors %}
+                                <div><i class="bi bi-x-circle me-1"></i>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>Thời gian đề xuất phải ở tương lai.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.request_reason.id_for_label }}"
+                               class="form-label fw-semibold">{{ form.request_reason.label }}</label>
+                        {{ form.request_reason }}
+                        {% if form.request_reason.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.request_reason.errors %}
+                                <div><i class="bi bi-x-circle me-1"></i>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a href="{% url 'interviews:list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Hủy
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send me-1"></i>Gửi đề nghị
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

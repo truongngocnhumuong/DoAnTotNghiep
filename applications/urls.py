@@ -6,6 +6,8 @@ from .views import (
     ApplicationListView,
     ApplyView,
     CVDownloadView,
+    HRInterviewScheduleCreateView,
+    HRInterviewScheduleManageView,
     KanbanView,
     MyApplicationListView,
     RestoreRejectedView,
@@ -33,4 +35,8 @@ urlpatterns = [
 
     # ── Task 7.5: Ghi chú phỏng vấn ────────────────────────────────────────
     path("<int:pk>/ghi-chu/", AddInterviewNoteView.as_view(), name="add-note"),
+
+    # ── Task 16: Lịch phỏng vấn (HR) ───────────────────────────────────────
+    path("<int:pk>/lich-phong-van/", HRInterviewScheduleCreateView.as_view(), name="schedule-create"),
+    path("lich-phong-van/<int:sid>/", HRInterviewScheduleManageView.as_view(), name="schedule-manage"),
 ]

@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Xử lý lịch phỏng vấn — {{ schedule.application.candidate.full_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+
+        <nav aria-label="Đường dẫn" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'applications:application-list' %}">Hồ sơ ứng tuyển</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{% url 'applications:application-detail' schedule.application.pk %}">
+                        {{ schedule.application.candidate.full_name }}
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Xử lý lịch phỏng vấn</li>
+            </ol>
+        </nav>
+
+        {# ── Chi tiết lịch ── #}
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-calendar-event me-2 text-primary"></i>Lịch phỏng vấn: {{ schedule.round_name }}</span>
+                <span class="badge
+                    {% if schedule.status == 'PROPOSED' %}bg-warning text-dark
+                    {% elif schedule.status == 'CONFIRMED' %}bg-success
+                    {% elif schedule.status == 'RESCHEDULE_REQUESTED' %}bg-info text-dark
+                    {% elif schedule.status == 'COMPLETED' %}bg-primary
+                    {% else %}bg-secondary{% endif %}">
+                    {{ schedule.get_status_display }}
+                </span>
+            </div>
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-sm-4 text-muted">Ứng viên</dt>
+                    <dd class="col-sm-8">{{ schedule.application.candidate.full_name }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Vị trí</dt>
+                    <dd class="col-sm-8">{{ schedule.application.job_post.title }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Thời gian</dt>
+                    <dd class="col-sm-8">{{ schedule.scheduled_at|date:"d/m/Y H:i" }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Thời lượng</dt>
+                    <dd class="col-sm-8">{{ schedule.duration_minutes }} phút</dd>
+
+                    <dt class="col-sm-4 text-muted">Hình thức</dt>
+                    <dd class="col-sm-8">{{ schedule.get_mode_display }}</dd>
+
+                    {% if schedule.location %}
+                    <dt class="col-sm-4 text-muted">Địa điểm / Liên kết</dt>
+                    <dd class="col-sm-8">{{ schedule.location }}</dd>
+                    {% endif %}
+
+                    {% if schedule.note %}
+                    <dt class="col-sm-4 text-muted">Ghi chú</dt>
+                    <dd class="col-sm-8">{{ schedule.note }}</dd>
+                    {% endif %}
+
+                    <dt class="col-sm-4 text-muted">Số lần đề nghị đổi lịch</dt>
+                    <dd class="col-sm-8">{{ schedule.reschedule_count }} / 2</dd>
+                </dl>
+
+                {% if schedule.status == "RESCHEDULE_REQUESTED" %}
+                <div class="alert alert-info py-2 px-3 small mb-0 mt-3" role="alert">
+                    <div>
+                        <i class="bi bi-arrow-repeat me-1"></i>
+                        Ứng viên đề nghị đổi sang
+                        <strong>{{ schedule.requested_time|date:"d/m/Y H:i" }}</strong>.
+                    </div>
+                    {% if schedule.request_reason %}
+                    <div class="mt-1">Lý do: {{ schedule.request_reason }}</div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {# ── Hành động ── #}
+        {% if schedule.status == "RESCHEDULE_REQUESTED" %}
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-check2-square me-2 text-success"></i>Xử lý đề nghị đổi lịch
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+
+                    {# Chấp nhận giờ ứng viên đề xuất #}
+                    <div class="col-md-4">
+                        <form method="post" class="h-100 d-flex flex-column">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="accept">
+                            <p class="small text-muted flex-grow-1">
+                                Chấp nhận thời gian ứng viên đề xuất
+                                ({{ schedule.requested_time|date:"d/m/Y H:i" }}).
+                            </p>
+                            <button type="submit" class="btn btn-success btn-sm">
+                                <i class="bi bi-check-circle me-1"></i>Chấp nhận
+                            </button>
+                        </form>
+                    </div>
+
+                    {# Đề xuất giờ khác #}
+                    <div class="col-md-4">
+                        <form method="post" class="h-100 d-flex flex-column">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="propose">
+                            <label for="{{ form.new_time.id_for_label }}" class="form-label small fw-semibold">
+                                {{ form.new_time.label }}
+                            </label>
+                            {{ form.new_time }}
+                            {% if form.new_time.errors %}
+                            <div class="invalid-feedback d-block small">
+                                {% for error in form.new_time.errors %}
+                                    <div><i class="bi bi-x-circle me-1"></i>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            <button type="submit" class="btn btn-primary btn-sm mt-auto">
+                                <i class="bi bi-calendar-plus me-1"></i>Đề xuất giờ khác
+                            </button>
+                        </form>
+                    </div>
+
+                    {# Hủy lịch #}
+                    <div class="col-md-4">
+                        <form method="post" class="h-100 d-flex flex-column">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="cancel">
+                            <label for="cancel_reason" class="form-label small fw-semibold">
+                                Lý do hủy (tùy chọn)
+                            </label>
+                            <input type="text" name="reason" id="cancel_reason"
+                                   class="form-control form-control-sm" maxlength="255">
+                            <button type="submit" class="btn btn-outline-danger btn-sm mt-auto">
+                                <i class="bi bi-x-circle me-1"></i>Hủy lịch
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if schedule.status == "CONFIRMED" or schedule.status == "PROPOSED" %}
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-gear me-2 text-secondary"></i>Hành động khác
+            </div>
+            <div class="card-body d-flex flex-wrap gap-3 align-items-end">
+
+                {% if schedule.status == "CONFIRMED" %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="complete">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-flag me-1"></i>Đánh dấu hoàn thành
+                    </button>
+                </form>
+                {% endif %}
+
+                <form method="post" class="d-flex align-items-end gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="cancel">
+                    <div>
+                        <label for="cancel_reason_2" class="form-label small fw-semibold mb-1">
+                            Lý do hủy (tùy chọn)
+                        </label>
+                        <input type="text" name="reason" id="cancel_reason_2"
+                               class="form-control form-control-sm" maxlength="255">
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-x-circle me-1"></i>Hủy lịch
+                    </button>
+                </form>
+
+            </div>
+        </div>
+        {% endif %}
+
+        <a href="{% url 'applications:application-detail' schedule.application.pk %}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Quay lại hồ sơ
+        </a>
+
+    </div>
+</div>
+{% endblock %}
