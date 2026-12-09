@@ -361,6 +361,12 @@ class CompanyForm(forms.ModelForm):
 class AdminUserCreateForm(forms.ModelForm):
     password = forms.CharField(label="Mật khẩu", widget=forms.PasswordInput)
     confirm_password = forms.CharField(label="Xác nhận mật khẩu", widget=forms.PasswordInput)
+    company_name = forms.CharField(
+        label="Tên công ty",
+        max_length=200,
+        required=False,
+        help_text="Bắt buộc khi tạo tài khoản Nhà tuyển dụng (HR).",
+    )
 
     class Meta:
         model = User
@@ -402,10 +408,17 @@ class AdminUserCreateForm(forms.ModelForm):
                 validate_password(password, user=self.instance)
             except forms.ValidationError as exc:
                 self.add_error("password", exc)
+        role = cleaned_data.get("role")
+        company_name = (cleaned_data.get("company_name") or "").strip()
+        if role == User.Role.HR and not company_name:
+            self.add_error(
+                "company_name",
+                "Vui lòng nhập tên công ty cho tài khoản Nhà tuyển dụng.",
+            )
         return cleaned_data
 
     def save(self, commit=True):
-        return User.objects.create_user(
+        user = User.objects.create_user(
             username=self.cleaned_data["username"],
             email=self.cleaned_data["email"],
             password=self.cleaned_data["password"],
@@ -415,6 +428,13 @@ class AdminUserCreateForm(forms.ModelForm):
             is_active=self.cleaned_data.get("is_active", True),
             is_staff=self.cleaned_data.get("is_staff", False),
         )
+        if user.role == User.Role.HR:
+            Company.objects.create(
+                owner=user,
+                name=(self.cleaned_data.get("company_name") or "").strip()
+                or user.full_name,
+            )
+        return user
 
 
 class AdminUserUpdateForm(forms.ModelForm):

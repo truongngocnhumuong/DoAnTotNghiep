@@ -21,5 +21,9 @@ urlpatterns = [
     path("quan-ly/cong-ty/", include("accounts.urls_hr")),
     path("applications/", include("applications.urls")),
     path("dashboard/", include("dashboard.urls")),
+    path("thong-bao/", include("notifications.urls")),
+    path("quan-tri/nhat-ky/", include("notifications.urls_admin")),
+    path("quan-tri/", include("jobs.urls_admin")),
+    path("quan-tri/", include("applications.urls_admin")),
     path("", include("jobs.urls")),
 ]

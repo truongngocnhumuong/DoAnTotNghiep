@@ -96,18 +96,18 @@ Quy ước: `[x]` = phần đã có trong mã nguồn hiện tại (Task 1–10,
   - [x] SubTask 16.5: Ghi chú đánh giá có kết quả và tùy chọn hiển thị cho Ứng viên; Ứng viên chỉ thấy ghi chú được bật; HR cập nhật kết quả cuối bằng chuyển `OFFERED`/`REJECTED` kèm lý do
   - [x] SubTask 16.6: Hiển thị lịch trên chi tiết hồ sơ của HR
 
-- [ ] Task 17: Thông báo, nhật ký và các chức năng quản trị (FR-C8, FR-A1–A4).
+- [x] Task 17: Thông báo, nhật ký và các chức năng quản trị (FR-C8, FR-A1–A4).
   - [x] SubTask 17.1: `notifications/services.py` với `notify(...)` và `audit(...)`; gọi từ các service nghiệp vụ trong cùng `transaction.atomic()`
-  - [ ] SubTask 17.2: Phát thông báo cho 8 loại ở `spec.md` mục 9; context processor đếm chưa đọc; biểu tượng chuông trên navbar; trang `/thong-bao/` (phân trang, đánh dấu đã đọc, chỉ xem thông báo của mình)
-  - [ ] SubTask 17.3: Ghi `AuditLog` cho các hành động ở `spec.md` mục 9; trang Admin “Nhật ký thao tác” có lọc theo người thực hiện, hành động, khoảng thời gian
-  - [ ] SubTask 17.4: Quản lý người dùng: tìm kiếm, lọc theo vai trò/trạng thái, xem chi tiết (công ty với HR, số hồ sơ với Ứng viên), tạo HR (kèm công ty)/Admin, sửa thông tin cơ bản, đổi vai trò, khóa/mở khóa; chặn Admin tự khóa mình, tự hạ quyền, khóa/hạ quyền Admin cuối cùng; HR bị khóa thì tin ẩn; phiên của tài khoản bị khóa mất hiệu lực
-  - [ ] SubTask 17.5: Quản lý danh mục (thêm, sửa, ẩn; không xóa danh mục đã có tin); màn hình Admin “Quản lý tin tuyển dụng” (xem, lọc, đóng kèm lý do, mở lại) và “Hồ sơ ứng tuyển” chỉ đọc
+  - [x] SubTask 17.2: Phát thông báo cho 8 loại ở `spec.md` mục 9; context processor đếm chưa đọc; biểu tượng chuông trên navbar; trang `/thong-bao/` (phân trang, đánh dấu đã đọc, chỉ xem thông báo của mình)
+  - [x] SubTask 17.3: Ghi `AuditLog` cho các hành động ở `spec.md` mục 9; trang Admin “Nhật ký thao tác” có lọc theo người thực hiện, hành động, khoảng thời gian
+  - [x] SubTask 17.4: Quản lý người dùng: tìm kiếm, lọc theo vai trò/trạng thái, xem chi tiết (công ty với HR, số hồ sơ với Ứng viên), tạo HR (kèm công ty)/Admin, sửa thông tin cơ bản, đổi vai trò, khóa/mở khóa; chặn Admin tự khóa mình, tự hạ quyền, khóa/hạ quyền Admin cuối cùng; HR bị khóa thì tin ẩn; phiên của tài khoản bị khóa mất hiệu lực
+  - [x] SubTask 17.5: Quản lý danh mục (thêm, sửa, ẩn; không xóa danh mục đã có tin); màn hình Admin “Quản lý tin tuyển dụng” (xem, lọc, đóng kèm lý do, mở lại) và “Hồ sơ ứng tuyển” chỉ đọc
 
-- [ ] Task 18: Dashboard theo vai trò (FR-A3, FR-H3, FR-H7).
-  - [ ] SubTask 18.1: Dashboard Admin: thẻ Người dùng/Tin/Đơn, đường xu hướng 7 ngày, cột số đơn theo ngày, vành khuyên phân loại người dùng, hồ sơ theo trạng thái, top tin thu hút, số tài khoản bị khóa
+- [x] Task 18: Dashboard theo vai trò (FR-A3, FR-H3, FR-H7).
+  - [x] SubTask 18.1: Dashboard Admin: thẻ Người dùng/Tin/Đơn, đường xu hướng 7 ngày, cột số đơn theo ngày, vành khuyên phân loại người dùng, hồ sơ theo trạng thái, top tin thu hút, số tài khoản bị khóa
   - [x] SubTask 18.2: Dashboard HR (chỉ công ty mình): thẻ tổng quan, phân bố trạng thái, hồ sơ theo tin; bảng hiệu quả theo từng tin (số hồ sơ, phễu, `OFFERED/headcount`, điểm trung bình `SCORED`, hạn nộp, ngày còn lại, cảnh báo); khối “Hiệu quả tuyển dụng” trong chi tiết tin; biểu đồ so sánh giữa các tin
-  - [ ] SubTask 18.3: Tỷ lệ OFFERED (tùy chọn) không tính `WITHDRAWN`; xử lý trạng thái rỗng
-  - [ ] SubTask 18.4: Điều hướng sau đăng nhập: `ADMIN`/`HR` → `/dashboard/`, `CANDIDATE` → `/`
+  - [x] SubTask 18.3: Tỷ lệ OFFERED (tùy chọn) không tính `WITHDRAWN`; xử lý trạng thái rỗng
+  - [x] SubTask 18.4: Điều hướng sau đăng nhập: `ADMIN`/`HR` → `/dashboard/`, `CANDIDATE` → `/`
 
 - [ ] Task 19: Kiểm thử, dữ liệu mẫu, hoàn thiện giao diện và đóng gói nộp.
   - [ ] SubTask 19.1: Viết test cho: phạm vi dữ liệu theo công ty (HR A không truy cập dữ liệu HR B), chuyển trạng thái tin và hồ sơ (kể cả `WITHDRAWN`), Admin chỉ đọc hồ sơ, giới hạn 5 CV, Tài khoản của tôi (email trùng, đổi mật khẩu), gợi ý, lịch phỏng vấn, thông báo, nhật ký, khóa Admin cuối cùng, cảnh báo hạn/chỉ tiêu, thống kê theo tin, corpus TF-IDF dùng chung, `changed_by`

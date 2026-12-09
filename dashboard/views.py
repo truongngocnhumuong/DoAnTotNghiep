@@ -124,6 +124,30 @@ def _build_time_series(period: str, start: date, end: date):
     return labels, data
 
 
+def _last_days_series(days: int = 7):
+    """
+    (labels, data) số hồ sơ nộp mỗi ngày trong `days` ngày gần nhất (tính cả hôm nay).
+    Dùng cho biểu đồ cột "số đơn theo ngày" của Dashboard Admin.
+    """
+    today = timezone.localdate()
+    start = today - timedelta(days=days - 1)
+
+    qs = (
+        Application.objects.filter(applied_at__date__gte=start, applied_at__date__lte=today)
+        .annotate(day=TruncDate("applied_at"))
+        .values("day")
+        .annotate(count=Count("id"))
+    )
+    counts_map = {row["day"]: row["count"] for row in qs}
+
+    labels, data = [], []
+    for i in range(days):
+        d = start + timedelta(days=i)
+        labels.append(d.strftime("%d/%m"))
+        data.append(counts_map.get(d, 0))
+    return labels, data
+
+
 def _get_hr_company(user):
     """Trả về công ty của HR; 404 nếu tài khoản chưa có doanh nghiệp."""
     company = getattr(user, "company", None)
@@ -295,19 +319,34 @@ class DashboardView(StaffRequiredMixin, TemplateView):
         return context
 
     def _build_admin_context(self, context):
-        # ── 8.1a Thống kê tổng quan ──────────────────────────────────────
+        today = timezone.localdate()
+
+        # ── 8.1a / 18.1 Thống kê tổng quan ───────────────────────────────
         total_jobs         = JobPost.objects.count()
         open_jobs          = JobPost.objects.filter(status=JobPost.Status.OPEN).count()
         total_applications = Application.objects.count()
+
+        # Thẻ người dùng & tài khoản bị khóa (18.1)
+        total_users  = User.objects.count()
+        locked_users = User.objects.filter(is_active=False).count()
+
+        # Phân loại người dùng theo vai trò (biểu đồ vành khuyên 18.1)
+        role_counts = {
+            role: User.objects.filter(role=role).count()
+            for role, _ in User.Role.choices
+        }
 
         status_counts = {
             status: Application.objects.filter(current_status=status).count()
             for status, _ in Application.Status.choices
         }
 
-        # ── 8.1b Tỷ lệ OFFERED ───────────────────────────────────────────
+        # ── 18.3 Tỷ lệ OFFERED — không tính WITHDRAWN, xử lý trạng thái rỗng
         offered_count = status_counts.get(Application.Status.OFFERED, 0)
-        offered_rate  = round(offered_count / total_applications * 100, 1) if total_applications > 0 else 0.0
+        offered_base  = total_applications - status_counts.get(Application.Status.WITHDRAWN, 0)
+        offered_rate  = (
+            round(offered_count / offered_base * 100, 1) if offered_base > 0 else None
+        )
 
         # ── 8.1c Điểm phù hợp trung bình ─────────────────────────────────
         avg_score_result = Application.objects.filter(
@@ -332,6 +371,7 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             Application.Status.INTERVIEW: "#0d6efd",
             Application.Status.OFFERED:   "#198754",
             Application.Status.REJECTED:  "#dc3545",
+            Application.Status.WITHDRAWN: "#adb5bd",
         }
         status_css = {
             Application.Status.APPLIED:   "secondary",
@@ -339,6 +379,7 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             Application.Status.INTERVIEW: "primary",
             Application.Status.OFFERED:   "success",
             Application.Status.REJECTED:  "danger",
+            Application.Status.WITHDRAWN: "secondary",
         }
         status_rows = [
             {"status": s, "label": l, "count": status_counts.get(s, 0), "css": status_css.get(s, "light")}
@@ -350,6 +391,15 @@ class DashboardView(StaffRequiredMixin, TemplateView):
         status_color_list  = [status_colors.get(s, "#aaa") for s, _ in Application.Status.choices]
         top_job_labels     = [j.title[:30] + ("…" if len(j.title) > 30 else "") for j in top_jobs]
         top_job_data       = [j.app_count for j in top_jobs]
+
+        # ── 18.1 Phân loại người dùng theo vai trò (vành khuyên) ─────────
+        user_role_labels = [label for _, label in User.Role.choices]
+        user_role_data   = [role_counts.get(role, 0) for role, _ in User.Role.choices]
+        user_role_colors = ["#dc3545", "#0d6efd", "#198754"]  # ADMIN, HR, CANDIDATE
+        has_user_data    = any(user_role_data)
+
+        # ── 18.1 Số đơn theo ngày (7 ngày qua) ───────────────────────────
+        daily_labels, daily_data = _last_days_series(7)
 
         # ── 8.4 Thống kê theo thời gian — kỳ HR chọn ────────────────────
         period, start, end, filter_value, period_display, error_msg = self._resolve_period()
@@ -369,16 +419,26 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             "total_jobs":         total_jobs,
             "open_jobs":          open_jobs,
             "total_applications": total_applications,
+            "total_users":        total_users,
+            "locked_users":       locked_users,
+            "updated_at":         today,
             "offered_count":      offered_count,
+            "offered_base":       offered_base,
             "offered_rate":       offered_rate,
             "avg_score":          avg_score,
             "status_rows":        status_rows,
             "top_jobs":           top_jobs,
+            "has_user_data":      has_user_data,
             "chart_status_labels":  mark_safe(json.dumps(status_labels_list, ensure_ascii=False)),
             "chart_status_data":    mark_safe(json.dumps(status_data_list)),
             "chart_status_colors":  mark_safe(json.dumps(status_color_list)),
             "chart_top_job_labels": mark_safe(json.dumps(top_job_labels, ensure_ascii=False)),
             "chart_top_job_data":   mark_safe(json.dumps(top_job_data)),
+            "chart_user_labels":    mark_safe(json.dumps(user_role_labels, ensure_ascii=False)),
+            "chart_user_data":      mark_safe(json.dumps(user_role_data)),
+            "chart_user_colors":    mark_safe(json.dumps(user_role_colors)),
+            "chart_daily_labels":   mark_safe(json.dumps(daily_labels, ensure_ascii=False)),
+            "chart_daily_data":     mark_safe(json.dumps(daily_data)),
             # Thời gian
             "period":           period,
             "filter_value":     filter_value,

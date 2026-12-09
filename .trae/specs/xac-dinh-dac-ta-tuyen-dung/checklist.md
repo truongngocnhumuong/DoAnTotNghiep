@@ -46,7 +46,7 @@
 - [x] Xem danh sách lịch phỏng vấn của mình; xác nhận lịch; đề nghị đổi lịch kèm giờ đề xuất và lý do (tối đa 2 lần)
 - [x] Chỉ xem ghi chú phỏng vấn có bật hiển thị cho ứng viên
 8. Thông báo (FR-C8)
-- [ ] Nhận thông báo khi trạng thái hồ sơ đổi, khi có lịch phỏng vấn mới/đổi/hủy; chuông có số chưa đọc; chỉ xem thông báo của mình
+- [x] Nhận thông báo khi trạng thái hồ sơ đổi, khi có lịch phỏng vấn mới/đổi/hủy; chuông có số chưa đọc; chỉ xem thông báo của mình
 
 ## D. Nhà tuyển dụng (7 chức năng đề tài)
 1. Doanh nghiệp và tài khoản tuyển dụng (FR-H1)
@@ -73,23 +73,23 @@
 - [x] Dashboard HR có biểu đồ phân bố trạng thái và so sánh hồ sơ giữa các tin
 Phân quyền và thông báo
 - [x] **HR chỉ thấy và thao tác dữ liệu của công ty mình** (tin, hồ sơ, CV, Kanban, ghi chú, lịch, dashboard); đoán URL công ty khác trả 404
-- [ ] Nhận thông báo khi có hồ sơ mới, hồ sơ bị rút, Ứng viên xác nhận/đề nghị đổi lịch, Admin đóng tin
+- [x] Nhận thông báo khi có hồ sơ mới, hồ sơ bị rút, Ứng viên xác nhận/đề nghị đổi lịch, Admin đóng tin
 
 ## E. Quản trị viên (4 chức năng đề tài)
 1. Tài khoản ứng viên và nhà tuyển dụng (FR-A1)
-- [ ] Tìm kiếm, lọc theo vai trò/trạng thái, xem chi tiết, tạo HR (kèm công ty)/Admin, sửa thông tin cơ bản
+- [x] Tìm kiếm, lọc theo vai trò/trạng thái, xem chi tiết, tạo HR (kèm công ty)/Admin, sửa thông tin cơ bản
 2. Danh mục, dữ liệu, hoạt động tuyển dụng (FR-A2)
-- [ ] Quản lý danh mục ngành nghề IT (thêm, sửa, ẩn; không xóa danh mục đã có tin)
-- [ ] Xem toàn bộ tin và hồ sơ ứng tuyển, lọc theo công ty/trạng thái/danh mục; hồ sơ ở chế độ chỉ đọc
-- [ ] Đóng tin vi phạm (bắt buộc có lý do, HR không tự mở lại) và mở lại tin đã bị Admin đóng
+- [x] Quản lý danh mục ngành nghề IT (thêm, sửa, ẩn; không xóa danh mục đã có tin)
+- [x] Xem toàn bộ tin và hồ sơ ứng tuyển, lọc theo công ty/trạng thái/danh mục; hồ sơ ở chế độ chỉ đọc
+- [x] Đóng tin vi phạm (bắt buộc có lý do, HR không tự mở lại) và mở lại tin đã bị Admin đóng
 3. Lịch sử thao tác và thống kê hệ thống (FR-A3)
-- [ ] Nhật ký ghi đủ các hành động ở `spec.md` mục 9; tra cứu theo người thực hiện, hành động, thời gian
-- [ ] Dashboard Admin: thẻ tổng quan, xu hướng 7 ngày, số đơn theo ngày, phân loại người dùng, hồ sơ theo trạng thái, top tin, tài khoản bị khóa
+- [x] Nhật ký ghi đủ các hành động ở `spec.md` mục 9; tra cứu theo người thực hiện, hành động, thời gian
+- [x] Dashboard Admin: thẻ tổng quan, xu hướng 7 ngày, số đơn theo ngày, phân loại người dùng, hồ sơ theo trạng thái, top tin, tài khoản bị khóa
 4. Quyền truy cập, khóa/mở khóa (FR-A4)
-- [ ] Gán/đổi vai trò; khóa và mở khóa tài khoản; tài khoản bị khóa không đăng nhập được, HR bị khóa thì tin bị ẩn
-- [ ] Admin không tự khóa mình, không tự hạ quyền, không khóa/hạ quyền Admin cuối cùng
+- [x] Gán/đổi vai trò; khóa và mở khóa tài khoản; tài khoản bị khóa không đăng nhập được, HR bị khóa thì tin bị ẩn
+- [x] Admin không tự khóa mình, không tự hạ quyền, không khóa/hạ quyền Admin cuối cùng
 - [ ] Ma trận quyền ở `spec.md` mục 5 được kiểm tra phía máy chủ cho Khách, Ứng viên, HR, Admin
-- [ ] Admin xem được hồ sơ nhưng không đổi được trạng thái, không tạo được lịch/ghi chú/tin
+- [x] Admin xem được hồ sơ nhưng không đổi được trạng thái, không tạo được lịch/ghi chú/tin
 - [ ] `/admin/` Django dùng được khi phát triển với cùng ràng buộc email/`role`; không bắt buộc trong buổi demo
 
 ## F. Bảo mật và chất lượng
@@ -98,7 +98,7 @@ Phân quyền và thông báo
 - [ ] Người chưa đăng nhập không nộp hồ sơ, không tải CV, không vào trang quản lý; không có URL media công khai cho CV
 - [ ] Form POST có CSRF; dữ liệu người dùng được escape trong template
 - [ ] Thao tác nhiều bước (đăng ký HR, nộp hồ sơ, đổi trạng thái, đặt lịch, rút hồ sơ) chạy trong `transaction.atomic()`; lỗi ghi lịch sử thì rollback
-- [ ] Thông báo chỉ người nhận xem được; đếm chưa đọc đúng
+- [x] Thông báo chỉ người nhận xem được; đếm chưa đọc đúng
 - [ ] Trang lỗi 403/404/500 tiếng Việt; thông báo lỗi và thành công rõ ràng trên mọi form
 - [ ] Giao diện responsive (điện thoại, máy tính bảng, máy tính)
 

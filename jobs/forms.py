@@ -1,8 +1,51 @@
 from django import forms
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.text import slugify
 
 from .models import JobCategory, JobPost
+
+
+class JobCategoryForm(forms.ModelForm):
+    """Form thêm/sửa danh mục ngành nghề dành cho Admin."""
+
+    class Meta:
+        model = JobCategory
+        fields = ("name", "slug", "is_active")
+        labels = {
+            "name": "Tên danh mục",
+            "slug": "Đường dẫn (slug)",
+            "is_active": "Đang hiển thị cho Nhà tuyển dụng",
+        }
+        help_texts = {
+            "slug": "Để trống để tự sinh từ tên danh mục.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["slug"].required = False
+        for field in self.fields.values():
+            if isinstance(field.widget, forms.CheckboxInput):
+                field.widget.attrs.setdefault("class", "form-check-input")
+            elif isinstance(field.widget, forms.Select):
+                field.widget.attrs.setdefault("class", "form-select")
+            else:
+                field.widget.attrs.setdefault("class", "form-control")
+
+    def clean(self):
+        cleaned_data = super().clean()
+        slug = (cleaned_data.get("slug") or "").strip()
+        if not slug:
+            slug = slugify(cleaned_data.get("name", ""))
+        # Bảo đảm slug duy nhất (bỏ qua chính đối tượng đang sửa)
+        base = slug
+        existing = JobCategory.objects.exclude(pk=self.instance.pk)
+        counter = 1
+        while slug and existing.filter(slug=slug).exists():
+            counter += 1
+            slug = f"{base}-{counter}"
+        cleaned_data["slug"] = slug
+        return cleaned_data
 
 
 class JobPostForm(forms.ModelForm):

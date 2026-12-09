@@ -2,6 +2,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Avg, Count, F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -10,11 +11,20 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
-from accounts.mixins import CandidateRequiredMixin, HRRequiredMixin
-from accounts.models import CandidateProfile
-from .forms import JobPostForm
+from accounts.mixins import AdminRequiredMixin, CandidateRequiredMixin, HRRequiredMixin
+from accounts.models import CandidateProfile, Company
+from notifications.services import AuditAction, audit
+
+from .forms import JobCategoryForm, JobPostForm
 from .models import JobCategory, JobPost, WorkMode
-from .services import close_job, publish_job, recommend_jobs, reopen_job
+from .services import (
+    admin_close_job,
+    admin_reopen_job,
+    close_job,
+    publish_job,
+    recommend_jobs,
+    reopen_job,
+)
 
 
 def _get_hr_company(user):
@@ -590,3 +600,214 @@ class RecommendedJobsView(CandidateRequiredMixin, TemplateView):
         )
         context["has_profile"] = profile is not None
         return context
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Task 17.5 — Màn hình quản trị của Admin (danh mục & tin tuyển dụng)
+# ════════════════════════════════════════════════════════════════════════════
+
+class AdminCategoryListView(AdminRequiredMixin, ListView):
+    """Danh sách danh mục ngành nghề kèm số tin đang dùng mỗi danh mục."""
+
+    model = JobCategory
+    template_name = "jobs/admin_category_list.html"
+    context_object_name = "categories"
+    paginate_by = 30
+
+    def get_queryset(self):
+        qs = JobCategory.objects.annotate(job_total=Count("job_posts")).order_by("name")
+        q = self.request.GET.get("q", "").strip()
+        if q:
+            qs = qs.filter(name__icontains=q)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["q"] = self.request.GET.get("q", "").strip()
+        return context
+
+
+class AdminCategoryCreateView(AdminRequiredMixin, CreateView):
+    """Thêm danh mục ngành nghề mới."""
+
+    model = JobCategory
+    form_class = JobCategoryForm
+    template_name = "jobs/admin_category_form.html"
+
+    def get_success_url(self):
+        return reverse("admin_jobs:category-list")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["form_title"] = "Thêm danh mục ngành nghề"
+        context["submit_label"] = "Thêm danh mục"
+        return context
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            response = super().form_valid(form)
+            audit(
+                self.request.user,
+                AuditAction.CATEGORY_CHANGED,
+                target=self.object,
+                detail=f"Thêm danh mục: {self.object.name}",
+            )
+        messages.success(self.request, "Đã thêm danh mục ngành nghề.")
+        return response
+
+
+class AdminCategoryUpdateView(AdminRequiredMixin, UpdateView):
+    """Sửa danh mục ngành nghề (đổi tên, slug, trạng thái hiển thị)."""
+
+    model = JobCategory
+    form_class = JobCategoryForm
+    template_name = "jobs/admin_category_form.html"
+
+    def get_success_url(self):
+        return reverse("admin_jobs:category-list")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["form_title"] = f"Sửa danh mục: {self.object.name}"
+        context["submit_label"] = "Lưu thay đổi"
+        return context
+
+    def form_valid(self, form):
+        old_name = JobCategory.objects.get(pk=self.object.pk).name
+        with transaction.atomic():
+            response = super().form_valid(form)
+            if old_name != self.object.name:
+                detail = f"{old_name} → {self.object.name}"
+            else:
+                detail = f"Cập nhật danh mục: {self.object.name}"
+            audit(
+                self.request.user,
+                AuditAction.CATEGORY_CHANGED,
+                target=self.object,
+                detail=detail,
+            )
+        messages.success(self.request, "Đã cập nhật danh mục ngành nghề.")
+        return response
+
+
+class AdminCategoryToggleView(AdminRequiredMixin, View):
+    """Ẩn/hiện danh mục — không xóa danh mục đã có tin."""
+
+    def post(self, request, pk):
+        category = get_object_or_404(JobCategory, pk=pk)
+        category.is_active = not category.is_active
+        category.save(update_fields=["is_active"])
+        audit(
+            request.user,
+            AuditAction.CATEGORY_CHANGED,
+            target=category,
+            detail="Hiện danh mục" if category.is_active else "Ẩn danh mục",
+        )
+        if category.is_active:
+            messages.success(request, f'Đã hiển thị lại danh mục "{category.name}".')
+        else:
+            messages.success(request, f'Đã ẩn danh mục "{category.name}".')
+        return redirect("admin_jobs:category-list")
+
+
+class AdminJobListView(AdminRequiredMixin, ListView):
+    """Xem toàn bộ tin tuyển dụng toàn hệ thống, tìm kiếm và lọc."""
+
+    model = JobPost
+    template_name = "jobs/admin_job_list.html"
+    context_object_name = "jobs"
+    paginate_by = 20
+
+    def get_queryset(self):
+        qs = JobPost.objects.select_related("company", "category", "created_by")
+        params = self.request.GET
+
+        q = params.get("q", "").strip()
+        if q:
+            qs = qs.filter(
+                Q(title__icontains=q) | Q(company__name__icontains=q)
+            )
+        company = params.get("company", "").strip()
+        if company.isdigit():
+            qs = qs.filter(company_id=int(company))
+        category = params.get("category", "").strip()
+        if category.isdigit():
+            qs = qs.filter(category_id=int(category))
+        status = params.get("status", "").strip()
+        if status in JobPost.Status.values:
+            qs = qs.filter(status=status)
+        closed_by_admin = params.get("admin_closed", "").strip()
+        if closed_by_admin == "1":
+            qs = qs.filter(admin_closed=True)
+        elif closed_by_admin == "0":
+            qs = qs.filter(admin_closed=False)
+        return qs.order_by("-created_at")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        params = self.request.GET
+        context.update({
+            "q": params.get("q", "").strip(),
+            "companies": Company.objects.order_by("name"),
+            "categories": JobCategory.objects.order_by("name"),
+            "status_choices": JobPost.Status.choices,
+            "company_filter": params.get("company", "").strip(),
+            "category_filter": params.get("category", "").strip(),
+            "status_filter": params.get("status", "").strip(),
+            "admin_closed_filter": params.get("admin_closed", "").strip(),
+        })
+        return context
+
+
+class AdminJobDetailView(AdminRequiredMixin, DetailView):
+    """Chi tiết tin tuyển dụng ở góc nhìn quản trị (đóng/mở lại)."""
+
+    model = JobPost
+    template_name = "jobs/admin_job_detail.html"
+    context_object_name = "job"
+
+    def get_queryset(self):
+        return JobPost.objects.select_related("company", "category", "created_by")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        job = self.object
+        context["application_count"] = job.applications.exclude(
+            current_status="WITHDRAWN"
+        ).count()
+        context["can_close"] = job.status == JobPost.Status.OPEN
+        context["can_reopen"] = (
+            job.admin_closed and job.status == JobPost.Status.CLOSED
+        )
+        return context
+
+
+class AdminJobCloseView(AdminRequiredMixin, View):
+    """Admin đóng tin vi phạm kèm lý do bắt buộc."""
+
+    def post(self, request, pk):
+        job = get_object_or_404(JobPost, pk=pk)
+        reason = request.POST.get("reason", "").strip()
+        try:
+            admin_close_job(job, request.user, reason)
+        except ValidationError as exc:
+            message = exc.messages[0] if exc.messages else "Không thể đóng tin."
+            messages.error(request, message)
+        else:
+            messages.success(request, "Đã đóng tin tuyển dụng.")
+        return redirect("admin_jobs:job-detail", pk=job.pk)
+
+
+class AdminJobReopenView(AdminRequiredMixin, View):
+    """Admin mở lại tin đã bị chính Admin đóng."""
+
+    def post(self, request, pk):
+        job = get_object_or_404(JobPost, pk=pk)
+        try:
+            admin_reopen_job(job, request.user)
+        except ValidationError as exc:
+            message = exc.messages[0] if exc.messages else "Không thể mở lại tin."
+            messages.error(request, message)
+        else:
+            messages.success(request, "Đã mở lại tin tuyển dụng.")
+        return redirect("admin_jobs:job-detail", pk=job.pk)

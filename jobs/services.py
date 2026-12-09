@@ -15,9 +15,10 @@ hoặc cùng rollback.
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
-from notifications.services import AuditAction, audit
+from notifications.services import AuditAction, NotificationType, audit, notify
 
 from .models import JobPost
 
@@ -186,5 +187,65 @@ def reopen_job(job, actor):
         AuditAction.JOB_REOPENED,
         target=job,
         detail="CLOSED → OPEN",
+    )
+    return job
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# SubTask 17.5 — Hành động quản trị của Admin trên tin tuyển dụng
+# (FR-A2, spec.md mục 4 — bảng chuyển trạng thái dòng Admin)
+# ════════════════════════════════════════════════════════════════════════════
+
+
+@transaction.atomic
+def admin_close_job(job, actor, reason):
+    """OPEN → CLOSED do Admin đóng tin vi phạm (bắt buộc có lý do).
+
+    Đặt ``admin_closed = True`` và lưu ``admin_note = reason`` để HR không tự mở
+    lại được. Ghi ``AuditLog(JOB_ADMIN_CLOSED)`` và gửi thông báo ``JOB_CLOSED``
+    cho HR sở hữu tin.
+    """
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError("Vui lòng nhập lý do đóng tin.")
+    if job.status != JobPost.Status.OPEN:
+        raise ValidationError("Chỉ có thể đóng tin đang tuyển.")
+
+    job.status = JobPost.Status.CLOSED
+    job.admin_closed = True
+    job.admin_note = reason
+    job.save(update_fields=["status", "admin_closed", "admin_note", "updated_at"])
+    audit(
+        actor,
+        AuditAction.JOB_ADMIN_CLOSED,
+        target=job,
+        detail=f"OPEN → CLOSED; lý do: {reason}",
+    )
+    notify(
+        job.created_by,
+        NotificationType.JOB_CLOSED,
+        "Tin tuyển dụng bị đóng bởi quản trị viên",
+        f'Tin "{job.title}" đã bị quản trị viên đóng. Lý do: {reason}',
+        reverse("jobs:hr-job-detail", args=[job.pk]),
+    )
+    return job
+
+
+@transaction.atomic
+def admin_reopen_job(job, actor):
+    """CLOSED (admin_closed=True) → OPEN (admin_closed=False). Chỉ Admin."""
+    if not job.admin_closed:
+        raise ValidationError("Tin này không bị quản trị viên đóng.")
+    if job.status != JobPost.Status.CLOSED:
+        raise ValidationError("Chỉ có thể mở lại tin đã đóng.")
+
+    job.status = JobPost.Status.OPEN
+    job.admin_closed = False
+    job.save(update_fields=["status", "admin_closed", "updated_at"])
+    audit(
+        actor,
+        AuditAction.JOB_ADMIN_REOPENED,
+        target=job,
+        detail="CLOSED → OPEN (quản trị viên mở lại)",
     )
     return job

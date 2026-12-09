@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý tin tuyển dụng — Quản trị{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 mb-1">Quản lý tin tuyển dụng</h1>
+    <p class="text-muted mb-0">Xem toàn hệ thống, tìm kiếm/lọc và đóng hoặc mở lại tin vi phạm.</p>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Tiêu đề hoặc công ty">
+    </div>
+    <div class="col-md-2">
+        <select name="company" class="form-select">
+            <option value="">Tất cả công ty</option>
+            {% for company in companies %}
+                <option value="{{ company.pk }}" {% if company_filter == company.pk|stringformat:"s" %}selected{% endif %}>{{ company.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="category" class="form-select">
+            <option value="">Tất cả danh mục</option>
+            {% for category in categories %}
+                <option value="{{ category.pk }}" {% if category_filter == category.pk|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="status" class="form-select">
+            <option value="">Tất cả trạng thái</option>
+            {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="admin_closed" class="form-select">
+            <option value="">Mọi tin</option>
+            <option value="1" {% if admin_closed_filter == "1" %}selected{% endif %}>Bị Admin đóng</option>
+            <option value="0" {% if admin_closed_filter == "0" %}selected{% endif %}>Không bị Admin đóng</option>
+        </select>
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search me-1"></i>Lọc</button>
+        <a href="{% url 'admin_jobs:job-list' %}" class="btn btn-link text-muted">Xóa bộ lọc</a>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Tiêu đề</th>
+                <th>Công ty</th>
+                <th>Danh mục</th>
+                <th>Trạng thái</th>
+                <th>Hạn nộp</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for job in jobs %}
+                <tr>
+                    <td>
+                        <a href="{% url 'admin_jobs:job-detail' job.pk %}" class="fw-semibold text-decoration-none">{{ job.title }}</a>
+                    </td>
+                    <td class="small">{{ job.company.name }}</td>
+                    <td class="small text-muted">{{ job.category.name|default:"—" }}</td>
+                    <td>
+                        {% if job.status == "OPEN" %}
+                            <span class="badge bg-success">Đang mở</span>
+                        {% elif job.status == "CLOSED" %}
+                            <span class="badge bg-secondary">Đã đóng</span>
+                        {% else %}
+                            <span class="badge bg-light text-dark border">Nháp</span>
+                        {% endif %}
+                        {% if job.admin_closed %}
+                            <span class="badge bg-danger ms-1">Admin đóng</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">{{ job.deadline|date:"d/m/Y" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'admin_jobs:job-detail' job.pk %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-eye me-1"></i>Chi tiết
+                        </a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">Không tìm thấy tin tuyển dụng nào.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if is_paginated %}
+<nav class="mt-3">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?q={{ q }}&company={{ company_filter }}&category={{ category_filter }}&status={{ status_filter }}&admin_closed={{ admin_closed_filter }}&page={{ page_obj.previous_page_number }}">Trước</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?q={{ q }}&company={{ company_filter }}&category={{ category_filter }}&status={{ status_filter }}&admin_closed={{ admin_closed_filter }}&page={{ page_obj.next_page_number }}">Tiếp</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -3,25 +3,41 @@
 {% block title %}Quản lý người dùng — Hệ thống tuyển dụng{% endblock %}
 
 {% block content %}
-<div class="mb-4">
-    <h1 class="h3 mb-1">Quản lý người dùng</h1>
-    <p class="text-muted mb-0">Xem chi tiết và khóa/mở tài khoản người dùng trong hệ thống.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 mb-1">Quản lý người dùng</h1>
+        <p class="text-muted mb-0">Tìm kiếm, lọc, xem chi tiết và khóa/mở tài khoản người dùng.</p>
+    </div>
+    <a href="{% url 'accounts:user-create' %}" class="btn btn-brand">
+        <i class="bi bi-person-plus me-1"></i>Tạo tài khoản
+    </a>
 </div>
 
 <form method="get" class="row g-2 mb-3">
-    <div class="col-md-6">
-        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Tìm theo tên đăng nhập, email hoặc họ tên">
+    <div class="col-md-4">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Tên đăng nhập, email hoặc họ tên">
     </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-outline-secondary">
-            <i class="bi bi-search me-1"></i>Tìm kiếm
+    <div class="col-md-3">
+        <select name="role" class="form-select">
+            <option value="">Tất cả vai trò</option>
+            {% for value, label in role_choices %}
+                <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="status" class="form-select">
+            <option value="">Tất cả trạng thái</option>
+            <option value="active" {% if status_filter == "active" %}selected{% endif %}>Hoạt động</option>
+            <option value="locked" {% if status_filter == "locked" %}selected{% endif %}>Đã khóa</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-secondary flex-grow-1">
+            <i class="bi bi-search me-1"></i>Lọc
         </button>
+        <a href="{% url 'accounts:user-list' %}" class="btn btn-outline-secondary">Xóa</a>
     </div>
-    {% if q %}
-    <div class="col-auto">
-        <a href="{% url 'accounts:user-list' %}" class="btn btn-link text-decoration-none">Xóa tìm kiếm</a>
-    </div>
-    {% endif %}
 </form>
 
 <div class="table-responsive">
@@ -46,7 +62,7 @@
                         {% if account.role == "ADMIN" %}
                             <span class="badge bg-dark">Quản trị</span>
                         {% elif account.role == "HR" %}
-                            <span class="badge bg-primary">Nhân sự</span>
+                            <span class="badge bg-primary">Nhà tuyển dụng</span>
                         {% else %}
                             <span class="badge bg-secondary">Ứng viên</span>
                         {% endif %}
@@ -62,6 +78,9 @@
                         <div class="d-inline-flex align-items-center gap-2">
                             <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:user-detail' account.pk %}">
                                 <i class="bi bi-eye me-1"></i>Chi tiết
+                            </a>
+                            <a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:user-update' account.pk %}">
+                                <i class="bi bi-pencil me-1"></i>Sửa
                             </a>
                             {% if account.pk == request.user.pk %}
                                 <span class="badge bg-light text-muted border py-2">Bạn đang đăng nhập</span>
@@ -96,11 +115,11 @@
 <nav class="mt-3">
     <ul class="pagination justify-content-center">
         {% if page_obj.has_previous %}
-            <li class="page-item"><a class="page-link" href="?{% if q %}q={{ q }}&{% endif %}page={{ page_obj.previous_page_number }}">Trước</a></li>
+            <li class="page-item"><a class="page-link" href="?q={{ q }}&role={{ role_filter }}&status={{ status_filter }}&page={{ page_obj.previous_page_number }}">Trước</a></li>
         {% endif %}
         <li class="page-item disabled"><span class="page-link">Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
         {% if page_obj.has_next %}
-            <li class="page-item"><a class="page-link" href="?{% if q %}q={{ q }}&{% endif %}page={{ page_obj.next_page_number }}">Tiếp</a></li>
+            <li class="page-item"><a class="page-link" href="?q={{ q }}&role={{ role_filter }}&status={{ status_filter }}&page={{ page_obj.next_page_number }}">Tiếp</a></li>
         {% endif %}
     </ul>
 </nav>

@@ -4,15 +4,18 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views import View
-from django.views.generic import DetailView, FormView, ListView, UpdateView
+from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
 from accounts.forms import (
     AccountUpdateForm,
+    AdminUserCreateForm,
+    AdminUserUpdateForm,
     CandidateProfileForm,
     CandidateRegistrationForm,
     CompanyForm,
@@ -22,6 +25,7 @@ from accounts.forms import (
 )
 from accounts.mixins import AdminRequiredMixin, CandidateRequiredMixin, HRRequiredMixin
 from accounts.models import CandidateCV, CandidateProfile, Company, User
+from notifications.services import AuditAction, audit
 from accounts.services import (
     MAX_CV_PER_CANDIDATE,
     create_candidate_cv,
@@ -278,10 +282,27 @@ class CompanyUpdateView(HRRequiredMixin, UpdateView):
 
 
 # ════════════════════════════════════════════════════════════════════════════
-# Quản lý người dùng (Admin) — nâng cấp chi tiết ở Task 17.4
+# Quản lý người dùng (Admin) — SubTask 17.4 (FR-A1, FR-A4)
 # ════════════════════════════════════════════════════════════════════════════
 
+def _is_last_active_admin(user):
+    """True nếu `user` là quản trị viên đang hoạt động duy nhất của hệ thống."""
+    return not (
+        User.objects.filter(role=User.Role.ADMIN, is_active=True)
+        .exclude(pk=user.pk)
+        .exists()
+    )
+
+
+def _ensure_hr_company(user):
+    """Bảo đảm tài khoản HR có doanh nghiệp; tạo nếu còn thiếu."""
+    if user.role == User.Role.HR and not Company.objects.filter(owner=user).exists():
+        Company.objects.create(owner=user, name=user.full_name or user.username)
+
+
 class UserListView(AdminRequiredMixin, ListView):
+    """Danh sách người dùng — tìm kiếm, lọc theo vai trò và trạng thái."""
+
     model = User
     template_name = "accounts/user_list.html"
     context_object_name = "users"
@@ -289,35 +310,97 @@ class UserListView(AdminRequiredMixin, ListView):
 
     def get_queryset(self):
         queryset = User.objects.all().order_by("-date_joined")
-        query = self.request.GET.get("q", "").strip()
+        params = self.request.GET
+
+        query = params.get("q", "").strip()
         if query:
             queryset = queryset.filter(
                 Q(username__icontains=query)
                 | Q(email__icontains=query)
                 | Q(full_name__icontains=query)
             )
+
+        role = params.get("role", "").strip()
+        if role in User.Role.values:
+            queryset = queryset.filter(role=role)
+
+        status = params.get("status", "").strip()
+        if status == "active":
+            queryset = queryset.filter(is_active=True)
+        elif status == "locked":
+            queryset = queryset.filter(is_active=False)
+
         return queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["q"] = self.request.GET.get("q", "").strip()
+        params = self.request.GET
+        context.update({
+            "q": params.get("q", "").strip(),
+            "role_filter": params.get("role", "").strip(),
+            "status_filter": params.get("status", "").strip(),
+            "role_choices": User.Role.choices,
+        })
         return context
 
 
 class UserDetailView(AdminRequiredMixin, DetailView):
+    """Chi tiết người dùng: công ty (HR) hoặc số hồ sơ/CV (Ứng viên)."""
+
     model = User
     template_name = "accounts/user_detail.html"
     context_object_name = "account"
 
+    def get_queryset(self):
+        return User.objects.select_related("company")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        account = self.object
+        context["company"] = (
+            getattr(account, "company", None) if account.role == User.Role.HR else None
+        )
+        if account.role == User.Role.CANDIDATE:
+            from applications.models import Application
+
+            context["application_count"] = Application.objects.filter(
+                candidate=account
+            ).count()
+            context["cv_count"] = account.cvs.count()
+        context["is_self"] = account.pk == self.request.user.pk
+        context["is_last_admin"] = (
+            account.role == User.Role.ADMIN and _is_last_active_admin(account)
+        )
+        return context
+
 
 class UserToggleActiveView(AdminRequiredMixin, View):
+    """Khóa / mở khóa tài khoản (chặn tự khóa và khóa Admin cuối cùng)."""
+
     def post(self, request, pk):
         user = get_object_or_404(User, pk=pk)
+
         if user.pk == request.user.pk:
             messages.error(request, "Bạn không thể tự khóa tài khoản của chính mình.")
+        elif user.is_active and user.role == User.Role.ADMIN and _is_last_active_admin(user):
+            messages.error(
+                request,
+                "Không thể khóa quản trị viên cuối cùng của hệ thống.",
+            )
         else:
-            user.is_active = not user.is_active
-            user.save(update_fields=["is_active"])
+            with transaction.atomic():
+                user.is_active = not user.is_active
+                user.save(update_fields=["is_active"])
+                action = (
+                    AuditAction.USER_UNLOCKED if user.is_active else AuditAction.USER_LOCKED
+                )
+                audit(
+                    request.user,
+                    action,
+                    target=user,
+                    detail=f"{user.username}: "
+                    + ("mở khóa" if user.is_active else "khóa tài khoản"),
+                )
             if user.is_active:
                 messages.success(request, f"Đã mở khóa tài khoản {user.username}.")
             else:
@@ -327,3 +410,88 @@ class UserToggleActiveView(AdminRequiredMixin, View):
         if next_url:
             return redirect(next_url)
         return redirect("accounts:user-list")
+
+
+class UserCreateView(AdminRequiredMixin, CreateView):
+    """Admin tạo tài khoản Nhà tuyển dụng (kèm công ty) hoặc Quản trị."""
+
+    model = User
+    form_class = AdminUserCreateForm
+    template_name = "accounts/user_form.html"
+    success_url = reverse_lazy("accounts:user-list")
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            response = super().form_valid(form)
+            audit(
+                self.request.user,
+                AuditAction.USER_CREATED,
+                target=self.object,
+                detail=f"Tạo tài khoản {self.object.username} (vai trò {self.object.role})",
+            )
+        messages.success(self.request, f"Đã tạo tài khoản {self.object.username}.")
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["page_title"] = "Tạo tài khoản mới"
+        context["submit_label"] = "Tạo tài khoản"
+        context["is_create"] = True
+        return context
+
+
+class UserUpdateView(AdminRequiredMixin, UpdateView):
+    """Admin sửa thông tin cơ bản và đổi vai trò (chặn tự hạ quyền, hạ quyền Admin cuối)."""
+
+    model = User
+    form_class = AdminUserUpdateForm
+    template_name = "accounts/user_form.html"
+    success_url = reverse_lazy("accounts:user-list")
+
+    def form_valid(self, form):
+        target = self.object
+        new_role = form.cleaned_data.get("role")
+        new_active = form.cleaned_data.get("is_active", True)
+        old_role = target.role
+
+        # Chặn tự hạ quyền (rời khỏi vai trò Quản trị)
+        if target.pk == self.request.user.pk and new_role != User.Role.ADMIN:
+            form.add_error("role", "Bạn không thể tự hạ quyền của chính mình.")
+            return self.form_invalid(form)
+
+        # Chặn hạ quyền / khóa quản trị viên cuối cùng của hệ thống
+        if target.role == User.Role.ADMIN and (
+            new_role != User.Role.ADMIN or not new_active
+        ):
+            if _is_last_active_admin(target):
+                form.add_error(
+                    None,
+                    "Không thể hạ quyền hoặc khóa quản trị viên cuối cùng của hệ thống.",
+                )
+                return self.form_invalid(form)
+
+        with transaction.atomic():
+            response = super().form_valid(form)
+            _ensure_hr_company(self.object)
+            audit(
+                self.request.user,
+                AuditAction.USER_UPDATED,
+                target=self.object,
+                detail=f"Cập nhật tài khoản {self.object.username}",
+            )
+            if old_role != self.object.role:
+                audit(
+                    self.request.user,
+                    AuditAction.USER_ROLE_CHANGED,
+                    target=self.object,
+                    detail=f"{old_role} -> {self.object.role}",
+                )
+        messages.success(self.request, f"Đã cập nhật tài khoản {self.object.username}.")
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["page_title"] = f"Sửa tài khoản: {self.object.username}"
+        context["submit_label"] = "Lưu thay đổi"
+        context["is_create"] = False
+        return context

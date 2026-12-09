@@ -8,6 +8,7 @@ Kiểm thử Dashboard HR theo công ty (Task 18.2 — FR-H3, FR-H7):
   • ADMIN vẫn dùng dashboard toàn hệ thống; CANDIDATE bị chặn (403).
 """
 
+import json
 import shutil
 import tempfile
 from datetime import timedelta
@@ -222,3 +223,124 @@ class HRDashboardTests(MediaRootMixin, TestCase):
         self.client.force_login(self.candidates[0])
         response = self.client.get(reverse("dashboard:index"))
         self.assertEqual(response.status_code, 403)
+
+
+class AdminDashboardTests(MediaRootMixin, TestCase):
+    """Dashboard Admin (Task 18.1, 18.3): số liệu toàn hệ thống, phân loại người dùng,
+    tài khoản bị khóa, tỷ lệ OFFERED loại WITHDRAWN, biểu đồ số đơn theo ngày."""
+
+    def setUp(self):
+        self.admin = self._make_user("admin", User.Role.ADMIN, "Quản trị viên")
+        self.hr = self._make_user("hr", User.Role.HR, "HR Công ty")
+        self.company = Company.objects.create(owner=self.hr, name="Công ty Demo")
+        self.candidate = self._make_user("uv1", User.Role.CANDIDATE, "Ứng viên 1")
+        self.candidate2 = self._make_user("uv2", User.Role.CANDIDATE, "Ứng viên 2")
+        # Tài khoản bị khóa không tính là đăng nhập được.
+        self._make_user("locked", User.Role.CANDIDATE, "Ứng viên bị khóa", is_active=False)
+
+        self.job = JobPost.objects.create(
+            company=self.company,
+            created_by=self.hr,
+            title="Lập trình viên Python",
+            location="Hà Nội",
+            description="Mô tả",
+            requirements="Yêu cầu",
+            deadline=timezone.localdate() + timedelta(days=10),
+            status=JobPost.Status.OPEN,
+            headcount=2,
+        )
+        cv1 = self._make_cv(self.candidate)
+        cv2 = self._make_cv(self.candidate2)
+
+        self._make_app(self.job, self.candidate, cv1, Application.Status.OFFERED)
+        self._make_app(self.job, self.candidate2, cv2, Application.Status.WITHDRAWN)
+
+    @staticmethod
+    def _make_user(username, role, full_name, **extra):
+        return User.objects.create_user(
+            username=username,
+            email=f"{username}@mail.com",
+            password="MatKhauManh123",
+            full_name=full_name,
+            role=role,
+            **extra,
+        )
+
+    def _make_cv(self, candidate):
+        return CandidateCV.objects.create(
+            candidate=candidate,
+            title="CV chính",
+            file=SimpleUploadedFile(
+                "cv.pdf", b"%PDF-1.4 noi dung", content_type="application/pdf"
+            ),
+            original_name="cv.pdf",
+            cv_text=CV_TEXT,
+            extraction_status=CandidateCV.ExtractionStatus.OK,
+        )
+
+    def _make_app(self, job, candidate, cv, status):
+        return Application.objects.create(
+            job_post=job,
+            candidate=candidate,
+            cv=cv,
+            current_status=status,
+            scoring_status=Application.ScoringStatus.PENDING,
+        )
+
+    def test_admin_overview_counts(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("dashboard:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "dashboard/index.html")
+        # 5 tài khoản: admin, hr, uv1, uv2, locked.
+        self.assertEqual(response.context["total_users"], 5)
+        self.assertEqual(response.context["locked_users"], 1)
+        self.assertEqual(response.context["total_applications"], 2)
+        self.assertEqual(response.context["updated_at"], timezone.localdate())
+
+    def test_user_role_distribution(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("dashboard:index"))
+        role_data = dict(
+            zip(json.loads(response.context["chart_user_labels"]),
+                json.loads(response.context["chart_user_data"]))
+        )
+        self.assertEqual(role_data["Quản trị"], 1)
+        self.assertEqual(role_data["Nhà tuyển dụng"], 1)
+        self.assertEqual(role_data["Ứng viên"], 3)  # gồm cả tài khoản bị khóa
+
+    def test_offered_rate_excludes_withdrawn(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("dashboard:index"))
+        # 2 hồ sơ, 1 WITHDRAWN → mẫu số = 1, 1 OFFERED → 100%.
+        self.assertEqual(response.context["offered_count"], 1)
+        self.assertEqual(response.context["offered_base"], 1)
+        self.assertEqual(response.context["offered_rate"], 100.0)
+
+    def test_daily_bar_chart_has_seven_points(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("dashboard:index"))
+        labels = json.loads(response.context["chart_daily_labels"])
+        data = json.loads(response.context["chart_daily_data"])
+        self.assertEqual(len(labels), 7)
+        self.assertEqual(len(data), 7)
+        # Cả hai hồ sơ đều nộp hôm nay → ngày cuối cùng = 2.
+        self.assertEqual(data[-1], 2)
+
+
+class AdminDashboardEmptyTests(TestCase):
+    """Admin dashboard khi chưa có hồ sơ: tỷ lệ OFFERED hiển thị trạng thái rỗng."""
+
+    def test_offered_rate_none_when_empty(self):
+        admin = User.objects.create_user(
+            username="admin",
+            email="admin@mail.com",
+            password="MatKhauManh123",
+            full_name="Quản trị viên",
+            role=User.Role.ADMIN,
+        )
+        self.client.force_login(admin)
+        response = self.client.get(reverse("dashboard:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.context["offered_rate"])
+        self.assertEqual(response.context["offered_base"], 0)

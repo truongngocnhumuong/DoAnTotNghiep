@@ -30,10 +30,11 @@ from django.views.generic import DetailView, ListView
 
 from accounts.mixins import (
     PERMISSION_DENIED_MESSAGE,
+    AdminRequiredMixin,
     CandidateRequiredMixin,
     HRRequiredMixin,
 )
-from accounts.models import User
+from accounts.models import Company, User
 from applications.forms import (
     ApplicationForm,
     InterviewScheduleForm,
@@ -967,3 +968,53 @@ class HRInterviewScheduleManageView(HRRequiredMixin, View):
 
         messages.success(request, "Đã cập nhật lịch phỏng vấn.")
         return redirect("applications:application-detail", pk=schedule.application_id)
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Task 17.5 — Hồ sơ ứng tuyển (Admin, chỉ đọc)
+# ════════════════════════════════════════════════════════════════════════════
+
+class AdminApplicationListView(AdminRequiredMixin, ListView):
+    """Xem toàn bộ hồ sơ ứng tuyển toàn hệ thống — CHỈ ĐỌC.
+
+    Không có nút đổi trạng thái/khôi phục/ghi chú; Admin chỉ tra cứu và lọc theo
+    công ty, trạng thái, từ khóa ứng viên/tiêu đề tin.
+    """
+
+    model = Application
+    template_name = "applications/admin_application_list.html"
+    context_object_name = "applications"
+    paginate_by = 30
+
+    def get_queryset(self):
+        qs = Application.objects.select_related(
+            "job_post", "job_post__company", "candidate", "cv"
+        )
+        params = self.request.GET
+
+        q = params.get("q", "").strip()
+        if q:
+            qs = qs.filter(
+                Q(candidate__full_name__icontains=q)
+                | Q(candidate__email__icontains=q)
+                | Q(job_post__title__icontains=q)
+            )
+        company = params.get("company", "").strip()
+        if company.isdigit():
+            qs = qs.filter(job_post__company_id=int(company))
+        status = params.get("status", "").strip()
+        if status in {choice[0] for choice in Application.Status.choices}:
+            qs = qs.filter(current_status=status)
+        return qs.order_by("-applied_at")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        params = self.request.GET
+        context.update({
+            "q": params.get("q", "").strip(),
+            "companies": Company.objects.order_by("name"),
+            "status_choices": Application.Status.choices,
+            "company_filter": params.get("company", "").strip(),
+            "status_filter": params.get("status", "").strip(),
+        })
+        return context
