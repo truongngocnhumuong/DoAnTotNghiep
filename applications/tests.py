@@ -785,3 +785,40 @@ class InterviewScheduleTests(ApplicationTestBase):
         response = self.client.get(reverse("interviews:list"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["schedules"]), 1)
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Admin chỉ đọc hồ sơ (SubTask 17.5)
+# ════════════════════════════════════════════════════════════════════════════
+
+class AdminApplicationReadOnlyTests(ApplicationTestBase):
+    def setUp(self):
+        super().setUp()
+        self.admin = self._make_user("admapp", User.Role.ADMIN, "Admin App")
+
+    def test_admin_can_view_read_only_list(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("admin_applications:application-list"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_hr_cannot_view_admin_list(self):
+        self.client.force_login(self.hr)
+        response = self.client.get(reverse("admin_applications:application-list"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_admin_cannot_change_application_status(self):
+        self.client.force_login(self.admin)
+        url = reverse("applications:update-status")
+        response = self.client.post(
+            url,
+            data=json.dumps(
+                {
+                    "application_id": self.application.pk,
+                    "new_status": Application.Status.REVIEWING,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.current_status, Application.Status.APPLIED)

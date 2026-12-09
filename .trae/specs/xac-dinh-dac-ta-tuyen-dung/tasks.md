@@ -110,11 +110,11 @@ Quy ước: `[x]` = phần đã có trong mã nguồn hiện tại (Task 1–10,
   - [x] SubTask 18.4: Điều hướng sau đăng nhập: `ADMIN`/`HR` → `/dashboard/`, `CANDIDATE` → `/`
 
 - [ ] Task 19: Kiểm thử, dữ liệu mẫu, hoàn thiện giao diện và đóng gói nộp.
-  - [ ] SubTask 19.1: Viết test cho: phạm vi dữ liệu theo công ty (HR A không truy cập dữ liệu HR B), chuyển trạng thái tin và hồ sơ (kể cả `WITHDRAWN`), Admin chỉ đọc hồ sơ, giới hạn 5 CV, Tài khoản của tôi (email trùng, đổi mật khẩu), gợi ý, lịch phỏng vấn, thông báo, nhật ký, khóa Admin cuối cùng, cảnh báo hạn/chỉ tiêu, thống kê theo tin, corpus TF-IDF dùng chung, `changed_by`
-  - [ ] SubTask 19.2: Cập nhật `create_demo_data` theo `spec.md` mục 14 (2 công ty, danh mục IT, tin IT ở nhiều trạng thái, CV mẫu, hồ sơ đủ 6 trạng thái, lịch, ghi chú, thông báo, nhật ký)
-  - [ ] SubTask 19.3: Rà soát giao diện: navbar theo vai trò, trang lỗi 403/404/500 tiếng Việt, responsive, thông báo thành công/lỗi tiếng Việt
-  - [ ] SubTask 19.4: Kiểm thử thủ công theo vai trò Admin, HR, Candidate và cập nhật `HUONG_DAN_KIEM_THU.md`
-  - [ ] SubTask 19.5: Cập nhật `requirements.txt` (Django, pdfminer.six, python-docx, scikit-learn; Pillow nếu làm poster) và hướng dẫn chạy cục bộ trong `README`
+  - [x] SubTask 19.1: Viết test cho: phạm vi dữ liệu theo công ty (HR A không truy cập dữ liệu HR B), chuyển trạng thái tin và hồ sơ (kể cả `WITHDRAWN`), Admin chỉ đọc hồ sơ, giới hạn 5 CV, Tài khoản của tôi (email trùng, đổi mật khẩu), gợi ý, lịch phỏng vấn, thông báo, nhật ký, khóa Admin cuối cùng, cảnh báo hạn/chỉ tiêu, thống kê theo tin, corpus TF-IDF dùng chung, `changed_by`
+  - [x] SubTask 19.2: Cập nhật `create_demo_data` theo `spec.md` mục 14 (2 công ty, danh mục IT, tin IT ở nhiều trạng thái, CV mẫu, hồ sơ đủ 6 trạng thái, lịch, ghi chú, thông báo, nhật ký)
+  - [x] SubTask 19.3: Rà soát giao diện: navbar theo vai trò, trang lỗi 403/404/500 tiếng Việt, responsive, thông báo thành công/lỗi tiếng Việt
+  - [x] SubTask 19.4: Kiểm thử thủ công theo vai trò Admin, HR, Candidate và cập nhật `HUONG_DAN_KIEM_THU.md`
+  - [x] SubTask 19.5: Cập nhật `requirements.txt` (Django, pdfminer.six, python-docx, scikit-learn; Pillow nếu làm poster) và hướng dẫn chạy cục bộ trong `README`
   - [ ] SubTask 19.6: Chụp ảnh minh chứng từng màn hình cho báo cáo; chạy thử trên máy sạch; chốt tệp báo cáo (dùng sơ đồ quy trình tuyển dụng và bảng chuyển trạng thái làm trục chính)
 
 - [ ] Task 20 (tùy chọn, chỉ khi xong Task 11–19): Ảnh poster JD thủ công, nút “Chấm lại”, từ khóa nổi bật CV-JD, xuất CSV, quên mật khẩu, chép thư viện front-end về `static/`.

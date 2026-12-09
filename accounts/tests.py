@@ -1,11 +1,17 @@
+import shutil
+import tempfile
+
 from django.contrib.auth.hashers import check_password, identify_hasher
 from django.contrib.messages import get_messages
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.forms import DjangoAdminUserCreationForm
-from accounts.models import Company, User, normalize_user_email
+from accounts.models import CandidateCV, Company, User, normalize_user_email
+from accounts.services import MAX_CV_PER_CANDIDATE, create_candidate_cv
 
 
 class UserModelTests(TestCase):
@@ -273,3 +279,220 @@ class AuthenticationFlowTests(TestCase):
         self.client.post(reverse("accounts:user-toggle-active", args=[admin.pk]))
         admin.refresh_from_db()
         self.assertTrue(admin.is_active)
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Tài khoản của tôi, quản lý CV và bảo vệ Admin cuối cùng (Task 12, 17.4)
+# ════════════════════════════════════════════════════════════════════════════
+
+class MediaRootMixin:
+    """Ghi tệp CV vào thư mục tạm thay vì MEDIA_ROOT thật trong lúc chạy test."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._media_dir = tempfile.mkdtemp()
+        cls._media_override = override_settings(MEDIA_ROOT=cls._media_dir)
+        cls._media_override.enable()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._media_override.disable()
+        shutil.rmtree(cls._media_dir, ignore_errors=True)
+        super().tearDownClass()
+
+
+def _pdf_upload(name="cv.pdf"):
+    """Tệp PDF tối thiểu đủ magic bytes để vượt qua `validate_cv_upload`."""
+    return SimpleUploadedFile(
+        name,
+        b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n",
+        content_type="application/pdf",
+    )
+
+
+class AccountSelfServiceTests(TestCase):
+    """Tài khoản của tôi: sửa hồ sơ, chống trùng email, đổi mật khẩu."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="acct1",
+            email="acct1@mail.com",
+            password="MatKhauManh123",
+            full_name="Acct Mot",
+            role=User.Role.CANDIDATE,
+        )
+        User.objects.create_user(
+            username="acct2",
+            email="taken@mail.com",
+            password="MatKhauManh123",
+            full_name="Acct Hai",
+            role=User.Role.CANDIDATE,
+        )
+        self.client.force_login(self.user)
+
+    def test_update_normalizes_email(self):
+        response = self.client.post(
+            reverse("account:index"),
+            {
+                "full_name": "Acct Mot",
+                "phone": "0912345678",
+                "email": "  New.Mail@Mail.COM ",
+            },
+        )
+        self.assertRedirects(response, reverse("account:index"))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "new.mail@mail.com")
+
+    def test_update_rejects_duplicate_email(self):
+        response = self.client.post(
+            reverse("account:index"),
+            {"full_name": "Acct Mot", "phone": "", "email": "Taken@Mail.com"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("email", response.context["form"].errors)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "acct1@mail.com")
+
+    def test_password_change_updates_password(self):
+        response = self.client.post(
+            reverse("account:password-change"),
+            {
+                "old_password": "MatKhauManh123",
+                "new_password1": "MatKhauMoi123",
+                "new_password2": "MatKhauMoi123",
+            },
+        )
+        self.assertRedirects(response, reverse("account:index"))
+        self.user.refresh_from_db()
+        self.assertTrue(check_password("MatKhauMoi123", self.user.password))
+
+
+class CandidateCVTests(MediaRootMixin, TestCase):
+    """Giới hạn 5 CV, CV đầu tiên mặc định, tải lên và phân quyền tải xuống."""
+
+    def setUp(self):
+        self.candidate = User.objects.create_user(
+            username="cvcand",
+            email="cvcand@mail.com",
+            password="MatKhauManh123",
+            full_name="UV CV",
+            role=User.Role.CANDIDATE,
+        )
+
+    def _fill_to_limit(self):
+        for index in range(MAX_CV_PER_CANDIDATE):
+            create_candidate_cv(
+                self.candidate,
+                f"CV {index}",
+                _pdf_upload(f"cv{index}.pdf"),
+            )
+
+    def test_first_cv_is_default(self):
+        cv = create_candidate_cv(self.candidate, "CV A", _pdf_upload("a.pdf"))
+        self.assertTrue(cv.is_default)
+
+    def test_service_blocks_sixth_cv(self):
+        self._fill_to_limit()
+        self.assertEqual(
+            CandidateCV.objects.filter(candidate=self.candidate).count(),
+            MAX_CV_PER_CANDIDATE,
+        )
+        with self.assertRaises(ValidationError):
+            create_candidate_cv(self.candidate, "CV 6", _pdf_upload("cv6.pdf"))
+
+    def test_upload_view_redirects_when_at_limit(self):
+        self._fill_to_limit()
+        self.client.force_login(self.candidate)
+        response = self.client.get(reverse("candidate:cv-upload"))
+        self.assertRedirects(response, reverse("candidate:cv-list"))
+
+    def test_upload_view_creates_cv(self):
+        self.client.force_login(self.candidate)
+        response = self.client.post(
+            reverse("candidate:cv-upload"),
+            {"title": "CV cua toi", "file": _pdf_upload("mine.pdf")},
+        )
+        self.assertRedirects(response, reverse("candidate:cv-list"))
+        self.assertEqual(
+            CandidateCV.objects.filter(candidate=self.candidate).count(), 1
+        )
+
+    def test_cannot_download_other_candidate_cv(self):
+        cv = create_candidate_cv(self.candidate, "CV A", _pdf_upload("a.pdf"))
+        other = User.objects.create_user(
+            username="cvcand2",
+            email="cvcand2@mail.com",
+            password="MatKhauManh123",
+            full_name="UV CV 2",
+            role=User.Role.CANDIDATE,
+        )
+        self.client.force_login(other)
+        response = self.client.get(reverse("candidate:cv-download", args=[cv.pk]))
+        self.assertEqual(response.status_code, 403)
+
+
+class LastAdminProtectionTests(TestCase):
+    """Chặn khóa/hạ quyền quản trị viên đang hoạt động cuối cùng (SubTask 17.4)."""
+
+    @staticmethod
+    def _make_admin(username):
+        return User.objects.create_user(
+            username=username,
+            email=f"{username}@mail.com",
+            password="MatKhauManh123",
+            full_name=username,
+            role=User.Role.ADMIN,
+        )
+
+    def _update_payload(self, user, **overrides):
+        data = {
+            "username": user.username,
+            "email": user.email,
+            "full_name": user.full_name,
+            "role": User.Role.ADMIN,
+            "phone": "",
+            "is_active": "on",
+        }
+        data.update(overrides)
+        return data
+
+    def test_cannot_deactivate_last_active_admin(self):
+        admin = self._make_admin("solo_admin")
+        self.client.force_login(admin)
+        # Bỏ tick "hoạt động" → cố tự khóa mình khi chỉ còn 1 Admin.
+        response = self.client.post(
+            reverse("accounts:user-update", args=[admin.pk]),
+            self._update_payload(admin, is_active=""),
+        )
+        self.assertEqual(response.status_code, 200)
+        admin.refresh_from_db()
+        self.assertTrue(admin.is_active)
+
+    def test_cannot_demote_last_active_admin(self):
+        admin = self._make_admin("solo_admin2")
+        self.client.force_login(admin)
+        response = self.client.post(
+            reverse("accounts:user-update", args=[admin.pk]),
+            self._update_payload(admin, role=User.Role.HR),
+        )
+        self.assertEqual(response.status_code, 200)
+        admin.refresh_from_db()
+        self.assertEqual(admin.role, User.Role.ADMIN)
+
+    def test_can_deactivate_admin_when_another_exists(self):
+        admin = self._make_admin("admin_a")
+        self._make_admin("admin_b")
+        self.client.force_login(admin)
+        response = self.client.post(
+            reverse("accounts:user-update", args=[admin.pk]),
+            self._update_payload(admin, is_active=""),
+        )
+        # Không theo redirect: người thực hiện vừa tự khóa nên phiên mất hiệu lực.
+        self.assertRedirects(
+            response,
+            reverse("accounts:user-list"),
+            fetch_redirect_response=False,
+        )
+        admin.refresh_from_db()
+        self.assertFalse(admin.is_active)

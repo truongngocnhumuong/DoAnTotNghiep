@@ -88,24 +88,24 @@ Phân quyền và thông báo
 4. Quyền truy cập, khóa/mở khóa (FR-A4)
 - [x] Gán/đổi vai trò; khóa và mở khóa tài khoản; tài khoản bị khóa không đăng nhập được, HR bị khóa thì tin bị ẩn
 - [x] Admin không tự khóa mình, không tự hạ quyền, không khóa/hạ quyền Admin cuối cùng
-- [ ] Ma trận quyền ở `spec.md` mục 5 được kiểm tra phía máy chủ cho Khách, Ứng viên, HR, Admin
+- [x] Ma trận quyền ở `spec.md` mục 5 được kiểm tra phía máy chủ cho Khách, Ứng viên, HR, Admin
 - [x] Admin xem được hồ sơ nhưng không đổi được trạng thái, không tạo được lịch/ghi chú/tin
-- [ ] `/admin/` Django dùng được khi phát triển với cùng ràng buộc email/`role`; không bắt buộc trong buổi demo
+- [x] `/admin/` Django dùng được khi phát triển với cùng ràng buộc email/`role`; không bắt buộc trong buổi demo
 
 ## F. Bảo mật và chất lượng
-- [ ] Mọi view nghiệp vụ kiểm tra đăng nhập, vai trò và quyền sở hữu đối tượng phía máy chủ
-- [ ] Form công khai không tạo được `ADMIN`; form Nhà tuyển dụng không có trường vai trò
-- [ ] Người chưa đăng nhập không nộp hồ sơ, không tải CV, không vào trang quản lý; không có URL media công khai cho CV
-- [ ] Form POST có CSRF; dữ liệu người dùng được escape trong template
-- [ ] Thao tác nhiều bước (đăng ký HR, nộp hồ sơ, đổi trạng thái, đặt lịch, rút hồ sơ) chạy trong `transaction.atomic()`; lỗi ghi lịch sử thì rollback
+- [x] Mọi view nghiệp vụ kiểm tra đăng nhập, vai trò và quyền sở hữu đối tượng phía máy chủ
+- [x] Form công khai không tạo được `ADMIN`; form Nhà tuyển dụng không có trường vai trò
+- [x] Người chưa đăng nhập không nộp hồ sơ, không tải CV, không vào trang quản lý; không có URL media công khai cho CV
+- [x] Form POST có CSRF; dữ liệu người dùng được escape trong template
+- [x] Thao tác nhiều bước (đăng ký HR, nộp hồ sơ, đổi trạng thái, đặt lịch, rút hồ sơ) chạy trong `transaction.atomic()`; lỗi ghi lịch sử thì rollback
 - [x] Thông báo chỉ người nhận xem được; đếm chưa đọc đúng
-- [ ] Trang lỗi 403/404/500 tiếng Việt; thông báo lỗi và thành công rõ ràng trên mọi form
-- [ ] Giao diện responsive (điện thoại, máy tính bảng, máy tính)
+- [x] Trang lỗi 403/404/500 tiếng Việt; thông báo lỗi và thành công rõ ràng trên mọi form
+- [x] Giao diện responsive (điện thoại, máy tính bảng, máy tính)
 
 ## G. Kiểm thử và nộp bài
-- [ ] Test tự động qua: phạm vi dữ liệu theo công ty, Tài khoản của tôi, Admin chỉ đọc hồ sơ, cảnh báo hạn/chỉ tiêu, chuyển trạng thái tin và hồ sơ (kể cả `WITHDRAWN`), giới hạn CV, gợi ý, lịch phỏng vấn, thông báo, nhật ký, corpus TF-IDF dùng chung, `changed_by`
-- [ ] `create_demo_data` tạo đủ dữ liệu để trình diễn mọi màn hình; `--reset` hoạt động
-- [ ] Kiểm thử thủ công đủ 3 vai trò và cập nhật `HUONG_DAN_KIEM_THU.md`
-- [ ] `requirements.txt` đầy đủ; chạy thử thành công trên máy sạch: cài thư viện → `migrate` → `create_demo_data` → `runserver`
+- [x] Test tự động qua: phạm vi dữ liệu theo công ty, Tài khoản của tôi, Admin chỉ đọc hồ sơ, cảnh báo hạn/chỉ tiêu, chuyển trạng thái tin và hồ sơ (kể cả `WITHDRAWN`), giới hạn CV, gợi ý, lịch phỏng vấn, thông báo, nhật ký, corpus TF-IDF dùng chung, `changed_by`
+- [x] `create_demo_data` tạo đủ dữ liệu để trình diễn mọi màn hình; `--reset` hoạt động
+- [x] Kiểm thử thủ công đủ 3 vai trò và cập nhật `HUONG_DAN_KIEM_THU.md`
+- [x] `requirements.txt` đầy đủ; chạy thử thành công trên máy sạch: cài thư viện → `migrate` → `create_demo_data` → `runserver`
 - [ ] Không triển khai AWS/cloud; sản phẩm giao nộp gồm web chạy cục bộ và một tệp báo cáo
 - [ ] Có ảnh chụp minh chứng từng màn hình và sơ đồ quy trình tuyển dụng cho báo cáo
