@@ -3,7 +3,7 @@
 {% block title %}{{ page_title|default:"Tài khoản" }} — Hệ thống tuyển dụng{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
+<div class="row justify-content-center py-2">
     <div class="col-lg-8">
         <nav aria-label="Đường dẫn" class="mb-3">
             <ol class="breadcrumb">
@@ -12,8 +12,8 @@
             </ol>
         </nav>
 
-        <div class="card shadow-sm">
-            <div class="card-header bg-white py-3">
+        <div class="card">
+            <div class="card-header py-3">
                 <h1 class="h5 mb-0 fw-bold">{{ page_title }}</h1>
             </div>
             <div class="card-body p-4">
@@ -32,9 +32,9 @@
                     {% if form.non_field_errors %}
                         <div class="alert alert-danger">{{ form.non_field_errors }}</div>
                     {% endif %}
-                    <div class="d-flex flex-wrap gap-2">
-                        <button type="submit" class="btn btn-brand">{{ submit_label|default:"Lưu" }}</button>
+                    <div class="d-flex flex-wrap gap-2 pt-2 border-top justify-content-end">
                         <a href="{% url 'accounts:user-list' %}" class="btn btn-outline-secondary">Hủy</a>
+                        <button type="submit" class="btn btn-brand px-4">{{ submit_label|default:"Lưu" }}</button>
                     </div>
                 </form>
             </div>

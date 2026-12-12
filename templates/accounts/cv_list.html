@@ -3,13 +3,14 @@
 {% block title %}Quản lý CV — Hệ thống tuyển dụng{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
     <div>
-        <h1 class="h3 mb-1">Quản lý CV</h1>
+        <div class="cl-page-kicker">Tài liệu ứng tuyển</div>
+        <h1 class="h3 fw-bold mb-1">Quản lý CV</h1>
         <p class="text-muted mb-0">Bạn có thể lưu tối đa {{ max_cv }} CV (PDF hoặc DOCX). CV mặc định được dùng khi nộp hồ sơ.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a href="{% url 'candidate:profile' %}" class="btn btn-outline-secondary">
+        <a href="{% url 'candidate:profile' %}" class="btn btn-outline-primary">
             <i class="bi bi-person-vcard me-1"></i>Hồ sơ cá nhân
         </a>
         {% if can_upload %}
@@ -25,73 +26,75 @@
 </div>
 
 {% if cvs %}
-<div class="table-responsive">
-    <table class="table table-striped align-middle">
-        <thead>
-            <tr>
-                <th>Tên CV</th>
-                <th>Tệp gốc</th>
-                <th>Trạng thái</th>
-                <th>Mặc định</th>
-                <th>Ngày tải</th>
-                <th class="text-end">Thao tác</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for cv in cvs %}
-            <tr>
-                <td class="fw-semibold">{{ cv.title }}</td>
-                <td class="text-muted small">{{ cv.original_name }}</td>
-                <td>
-                    {% if cv.extraction_status == "OK" %}
-                        <span class="badge bg-success-subtle text-success border border-success-subtle">Đã đọc</span>
-                    {% elif cv.extraction_status == "INSUFFICIENT_TEXT" %}
-                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Quá ít chữ</span>
-                    {% elif cv.extraction_status == "EXTRACTION_FAILED" %}
-                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Không đọc được</span>
-                    {% else %}
-                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">{{ cv.get_extraction_status_display }}</span>
-                    {% endif %}
-                </td>
-                <td>
-                    {% if cv.is_default %}
-                        <span class="badge bg-primary"><i class="bi bi-star-fill me-1"></i>Mặc định</span>
-                    {% else %}
-                        <span class="text-muted small">—</span>
-                    {% endif %}
-                </td>
-                <td class="text-muted small">{{ cv.uploaded_at|date:"d/m/Y H:i" }}</td>
-                <td class="text-end">
-                    <div class="d-inline-flex align-items-center gap-2">
-                        {% if not cv.is_default %}
-                            <form method="post" action="{% url 'candidate:cv-set-default' cv.pk %}" class="d-inline">
+<div class="cl-table-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Tên CV</th>
+                    <th>Tệp gốc</th>
+                    <th>Trạng thái</th>
+                    <th>Mặc định</th>
+                    <th>Ngày tải</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cv in cvs %}
+                <tr>
+                    <td class="fw-semibold">{{ cv.title }}</td>
+                    <td class="text-muted small">{{ cv.original_name }}</td>
+                    <td>
+                        {% if cv.extraction_status == "OK" %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Đã đọc</span>
+                        {% elif cv.extraction_status == "INSUFFICIENT_TEXT" %}
+                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Quá ít chữ</span>
+                        {% elif cv.extraction_status == "EXTRACTION_FAILED" %}
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Không đọc được</span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">{{ cv.get_extraction_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if cv.is_default %}
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-star-fill me-1"></i>Mặc định</span>
+                        {% else %}
+                            <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ cv.uploaded_at|date:"d/m/Y H:i" }}</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex align-items-center gap-2">
+                            {% if not cv.is_default %}
+                                <form method="post" action="{% url 'candidate:cv-set-default' cv.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Đặt làm CV mặc định">
+                                        <i class="bi bi-star me-1"></i>Mặc định
+                                    </button>
+                                </form>
+                            {% endif %}
+                            <a href="{% url 'candidate:cv-download' cv.pk %}" class="btn btn-sm btn-outline-secondary" title="Tải xuống">
+                                <i class="bi bi-download"></i>
+                            </a>
+                            <form method="post" action="{% url 'candidate:cv-delete' cv.pk %}" class="d-inline">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Đặt làm CV mặc định">
-                                    <i class="bi bi-star me-1"></i>Mặc định
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa CV"
+                                        onclick="return confirm('Bạn có chắc chắn muốn xóa CV “{{ cv.title }}”?');">
+                                    <i class="bi bi-trash"></i>
                                 </button>
                             </form>
-                        {% endif %}
-                        <a href="{% url 'candidate:cv-download' cv.pk %}" class="btn btn-sm btn-outline-secondary" title="Tải xuống">
-                            <i class="bi bi-download"></i>
-                        </a>
-                        <form method="post" action="{% url 'candidate:cv-delete' cv.pk %}" class="d-inline">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa CV"
-                                    onclick="return confirm('Bạn có chắc chắn muốn xóa CV “{{ cv.title }}”?');">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </form>
-                    </div>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 {% else %}
-<div class="card border-0 shadow-sm">
+<div class="card">
     <div class="card-body text-center py-5">
-        <i class="bi bi-file-earmark-plus text-muted" style="font-size:2.5rem;"></i>
+        <i class="bi bi-file-earmark-plus text-muted opacity-50" style="font-size:2.5rem;"></i>
         <p class="mt-3 mb-3 text-muted">Bạn chưa có CV nào. Hãy tải lên CV đầu tiên để bắt đầu ứng tuyển.</p>
         <a href="{% url 'candidate:cv-upload' %}" class="btn btn-brand">
             <i class="bi bi-cloud-arrow-up me-1"></i>Tải lên CV

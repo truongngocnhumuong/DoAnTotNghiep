@@ -4,7 +4,7 @@
 {% block title %}Đề nghị đổi lịch phỏng vấn{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
+<div class="row justify-content-center py-2">
     <div class="col-lg-6">
 
         <nav aria-label="Đường dẫn" class="mb-3">
@@ -14,13 +14,13 @@
             </ol>
         </nav>
 
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white fw-semibold">
+        <div class="card">
+            <div class="card-header fw-semibold">
                 <i class="bi bi-arrow-repeat me-2 text-primary"></i>Đề nghị đổi lịch phỏng vấn
             </div>
-            <div class="card-body">
+            <div class="card-body p-4">
 
-                <dl class="row small mb-3">
+                <dl class="row small mb-4 pb-3 border-bottom">
                     <dt class="col-sm-4 text-muted">Vòng phỏng vấn</dt>
                     <dd class="col-sm-8 fw-semibold">{{ schedule.round_name }}</dd>
 
@@ -73,11 +73,11 @@
                         {% endif %}
                     </div>
 
-                    <div class="d-flex gap-2 justify-content-end">
+                    <div class="d-flex gap-2 justify-content-end pt-2 border-top">
                         <a href="{% url 'interviews:list' %}" class="btn btn-outline-secondary">
                             <i class="bi bi-arrow-left me-1"></i>Hủy
                         </a>
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-brand">
                             <i class="bi bi-send me-1"></i>Gửi đề nghị
                         </button>
                     </div>

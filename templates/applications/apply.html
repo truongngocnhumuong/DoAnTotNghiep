@@ -17,28 +17,28 @@
 <div class="row justify-content-center">
     <div class="col-lg-7">
 
-        {# ── Tiêu đề ── #}
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-body">
-                <h1 class="h4 mb-1">
-                    <i class="bi bi-send me-2 text-success"></i>Nộp hồ sơ ứng tuyển
-                </h1>
-                <p class="text-muted mb-0">
-                    Vị trí: <strong>{{ job.title }}</strong>
-                    {% if job.category %} — {{ job.category.name }}{% endif %}
-                    {% if job.location %} | {{ job.location }}{% endif %}
-                </p>
+        <div class="card mb-4">
+            <div class="card-body p-4 d-flex align-items-center gap-3">
+                <div class="cl-icon-box-lg">
+                    <i class="bi bi-send fs-3"></i>
+                </div>
+                <div>
+                    <h1 class="h4 fw-bold mb-1">Nộp hồ sơ ứng tuyển</h1>
+                    <p class="text-muted small mb-0">
+                        Vị trí: <strong class="text-dark">{{ job.title }}</strong>
+                        {% if job.category %} — {{ job.category.name }}{% endif %}
+                        {% if job.location %} · {{ job.location }}{% endif %}
+                    </p>
+                </div>
             </div>
         </div>
 
-        {# ── Form chọn CV ── #}
         <form method="post" novalidate id="apply-form">
             {% csrf_token %}
 
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
+            <div class="card">
+                <div class="card-body p-4">
 
-                    {# Lỗi toàn form #}
                     {% if form.non_field_errors %}
                     <div class="alert alert-danger">
                         {% for error in form.non_field_errors %}
@@ -47,7 +47,6 @@
                     </div>
                     {% endif %}
 
-                    {# ── Trường chọn CV ── #}
                     <div class="mb-4">
                         <label for="{{ form.cv.id_for_label }}" class="form-label fw-semibold">
                             {{ form.cv.label }}
@@ -64,13 +63,12 @@
                         <div class="form-text mt-2">
                             <i class="bi bi-info-circle me-1 text-primary"></i>
                             Chọn một CV bạn đã tải lên. Hệ thống sẽ dùng CV này để chấm điểm phù hợp.
-                            <a href="{% url 'candidate:cv-list' %}" class="ms-1">Quản lý CV</a>
+                            <a href="{% url 'candidate:cv-list' %}" class="ms-1 fw-semibold">Quản lý CV</a>
                         </div>
                     </div>
 
-                    {# ── Lưu ý ── #}
-                    <div class="alert alert-info mb-4">
-                        <h6 class="alert-heading mb-2">
+                    <div class="alert alert-info border-0 bg-primary-subtle text-primary-emphasis mb-4">
+                        <h6 class="alert-heading fw-bold mb-2">
                             <i class="bi bi-lightbulb me-1"></i>Lưu ý khi nộp hồ sơ
                         </h6>
                         <ul class="mb-0 small ps-3">
@@ -80,13 +78,12 @@
                         </ul>
                     </div>
 
-                    {# ── Nút submit ── #}
-                    <div class="d-flex gap-2 justify-content-end">
+                    <div class="d-flex gap-2 justify-content-end pt-2 border-top">
                         <a href="{% url 'jobs:job-detail' job.pk %}"
                            class="btn btn-outline-secondary">
                             <i class="bi bi-x me-1"></i>Hủy
                         </a>
-                        <button type="submit" class="btn btn-success" id="submit-btn">
+                        <button type="submit" class="btn btn-brand px-4" id="submit-btn">
                             <i class="bi bi-send me-1"></i>Nộp hồ sơ
                         </button>
                     </div>

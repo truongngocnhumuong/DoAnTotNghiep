@@ -15,7 +15,10 @@
     </ol>
 </nav>
 
-<h1 class="h3 mb-4">{{ form_title }}</h1>
+<div class="mb-4">
+    <div class="cl-page-kicker">Biên tập tin đăng</div>
+    <h1 class="h3 fw-bold mb-0">{{ form_title }}</h1>
+</div>
 
 <form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
@@ -25,12 +28,12 @@
     {% endif %}
 
     <div class="row g-4">
-        {# Cột chính — thông tin JD #}
         <div class="col-lg-8">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header fw-semibold">Thông tin vị trí</div>
-                <div class="card-body">
-                    {# Tiêu đề #}
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-briefcase me-2 text-primary"></i>Thông tin vị trí
+                </div>
+                <div class="card-body p-4">
                     <div class="mb-3">
                         <label class="form-label fw-semibold" for="{{ form.title.id_for_label }}">
                             {{ form.title.label }} <span class="text-danger">*</span>
@@ -41,7 +44,6 @@
                         {% endif %}
                     </div>
 
-                    {# Danh mục + Địa điểm #}
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
@@ -61,7 +63,6 @@
                         </div>
                     </div>
 
-                    {# Hình thức + Chế độ làm việc #}
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label" for="{{ form.employment_type.id_for_label }}">{{ form.employment_type.label }}</label>
@@ -79,7 +80,6 @@
                         </div>
                     </div>
 
-                    {# Cấp bậc + Kinh nghiệm + Chỉ tiêu #}
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <label class="form-label" for="{{ form.level.id_for_label }}">{{ form.level.label }}</label>
@@ -105,7 +105,6 @@
                         </div>
                     </div>
 
-                    {# Mô tả công việc #}
                     <div class="mb-3">
                         <label class="form-label fw-semibold" for="{{ form.description.id_for_label }}">
                             {{ form.description.label }} <span class="text-danger">*</span>
@@ -116,7 +115,6 @@
                         {% endif %}
                     </div>
 
-                    {# Yêu cầu ứng viên #}
                     <div class="mb-3">
                         <label class="form-label fw-semibold" for="{{ form.requirements.id_for_label }}">
                             {{ form.requirements.label }} <span class="text-danger">*</span>
@@ -127,7 +125,6 @@
                         {% endif %}
                     </div>
 
-                    {# Quyền lợi #}
                     <div class="mb-0">
                         <label class="form-label" for="{{ form.benefits.id_for_label }}">{{ form.benefits.label }}</label>
                         {{ form.benefits }}
@@ -139,12 +136,12 @@
             </div>
         </div>
 
-        {# Cột phụ — cài đặt đăng tin #}
         <div class="col-lg-4">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header fw-semibold">Cài đặt đăng tin</div>
-                <div class="card-body">
-                    {# Mức lương #}
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">
+                    <i class="bi bi-sliders me-2 text-primary"></i>Cài đặt đăng tin
+                </div>
+                <div class="card-body p-4">
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label" for="{{ form.salary_min.id_for_label }}">{{ form.salary_min.label }}</label>
@@ -165,7 +162,6 @@
                         </div>
                     </div>
 
-                    {# Hạn nộp #}
                     <div class="mb-3">
                         <label class="form-label fw-semibold" for="{{ form.deadline.id_for_label }}">
                             {{ form.deadline.label }} <span class="text-danger">*</span>
@@ -176,7 +172,6 @@
                         {% endif %}
                     </div>
 
-                    {# Ảnh poster #}
                     <div class="mb-3">
                         <label class="form-label" for="{{ form.poster_image.id_for_label }}">{{ form.poster_image.label }}</label>
                         {{ form.poster_image }}
@@ -185,7 +180,7 @@
                             <div class="invalid-feedback d-block">{{ form.poster_image.errors.0 }}</div>
                         {% endif %}
                         {% if object and object.poster_image %}
-                            <img src="{{ object.poster_image.url }}" alt="Poster" class="img-fluid rounded mt-2">
+                            <img src="{{ object.poster_image.url }}" alt="Poster" class="img-fluid rounded-3 mt-2 border">
                         {% endif %}
                     </div>
 
@@ -210,7 +205,7 @@
             </div>
 
             {% if object %}
-            <div class="card shadow-sm border-0 bg-light">
+            <div class="card bg-light">
                 <div class="card-body small text-muted">
                     <p class="mb-1"><strong>Người tạo:</strong> {{ object.created_by.full_name|default:object.created_by.username }}</p>
                     <p class="mb-1"><strong>Tạo lúc:</strong> {{ object.created_at|date:"d/m/Y H:i" }}</p>

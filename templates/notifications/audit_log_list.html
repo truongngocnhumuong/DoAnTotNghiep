@@ -4,88 +4,95 @@
 
 {% block content %}
 <div class="mb-4">
-    <h1 class="h3 mb-1">Nhật ký thao tác</h1>
+    <div class="cl-page-kicker">Giám sát hệ thống</div>
+    <h1 class="h3 fw-bold mb-1">Nhật ký thao tác</h1>
     <p class="text-muted mb-0">Tra cứu lịch sử thao tác quản trị trong hệ thống.</p>
 </div>
 
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-3">
-        <label class="form-label small text-muted mb-1">Người thực hiện</label>
-        <select name="actor" class="form-select">
-            <option value="">Tất cả</option>
-            {% for a in actors %}
-                <option value="{{ a.pk }}" {% if actor_filter == a.pk|stringformat:"s" %}selected{% endif %}>
-                    {{ a.full_name|default:a.username }} ({{ a.username }})
-                </option>
-            {% endfor %}
-        </select>
+<div class="card mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Người thực hiện</label>
+                <select name="actor" class="form-select">
+                    <option value="">Tất cả</option>
+                    {% for a in actors %}
+                        <option value="{{ a.pk }}" {% if actor_filter == a.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ a.full_name|default:a.username }} ({{ a.username }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Hành động</label>
+                <select name="action" class="form-select">
+                    <option value="">Tất cả</option>
+                    {% for value, label in action_choices %}
+                        <option value="{{ value }}" {% if action_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Từ ngày</label>
+                <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Đến ngày</label>
+                <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-brand flex-grow-1">
+                    <i class="bi bi-funnel me-1"></i>Lọc
+                </button>
+                <a href="{% url 'audit:audit-log-list' %}" class="btn btn-outline-secondary">Xóa</a>
+            </div>
+        </form>
     </div>
-    <div class="col-md-3">
-        <label class="form-label small text-muted mb-1">Hành động</label>
-        <select name="action" class="form-select">
-            <option value="">Tất cả</option>
-            {% for value, label in action_choices %}
-                <option value="{{ value }}" {% if action_filter == value %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-2">
-        <label class="form-label small text-muted mb-1">Từ ngày</label>
-        <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
-    </div>
-    <div class="col-md-2">
-        <label class="form-label small text-muted mb-1">Đến ngày</label>
-        <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
-    </div>
-    <div class="col-md-2 d-flex align-items-end gap-2">
-        <button type="submit" class="btn btn-primary flex-grow-1">
-            <i class="bi bi-funnel me-1"></i>Lọc
-        </button>
-        <a href="{% url 'audit:audit-log-list' %}" class="btn btn-outline-secondary">Xóa lọc</a>
-    </div>
-</form>
+</div>
 
-<div class="table-responsive">
-    <table class="table table-sm table-striped align-middle">
-        <thead>
-            <tr>
-                <th>Thời gian</th>
-                <th>Người thực hiện</th>
-                <th>Vai trò</th>
-                <th>Hành động</th>
-                <th>Đối tượng</th>
-                <th>Chi tiết</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for log in logs %}
+<div class="cl-table-card">
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle">
+            <thead>
                 <tr>
-                    <td class="text-nowrap">{{ log.created_at|date:"d/m/Y H:i:s" }}</td>
-                    <td>
-                        {% if log.actor %}
-                            {{ log.actor.full_name|default:log.actor.username }}
-                        {% else %}
-                            <span class="text-muted">Hệ thống</span>
-                        {% endif %}
-                    </td>
-                    <td><span class="badge bg-secondary">{{ log.actor_role|default:"—" }}</span></td>
-                    <td>{{ log.action_label }}</td>
-                    <td class="small text-muted">
-                        {% if log.target_type %}{{ log.target_type }}{% if log.target_id %}#{{ log.target_id }}{% endif %}{% else %}—{% endif %}
-                    </td>
-                    <td class="small">{{ log.detail|default:"—" }}</td>
+                    <th>Thời gian</th>
+                    <th>Người thực hiện</th>
+                    <th>Vai trò</th>
+                    <th>Hành động</th>
+                    <th>Đối tượng</th>
+                    <th>Chi tiết</th>
                 </tr>
-            {% empty %}
-                <tr>
-                    <td colspan="6" class="text-center py-4 text-muted">Không có bản ghi nhật ký nào.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                    <tr>
+                        <td class="text-nowrap small">{{ log.created_at|date:"d/m/Y H:i:s" }}</td>
+                        <td class="small fw-medium">
+                            {% if log.actor %}
+                                {{ log.actor.full_name|default:log.actor.username }}
+                            {% else %}
+                                <span class="text-muted">Hệ thống</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-secondary-subtle text-secondary border">{{ log.actor_role|default:"—" }}</span></td>
+                        <td class="small">{{ log.action_label }}</td>
+                        <td class="small text-muted">
+                            {% if log.target_type %}{{ log.target_type }}{% if log.target_id %}#{{ log.target_id }}{% endif %}{% else %}—{% endif %}
+                        </td>
+                        <td class="small">{{ log.detail|default:"—" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">Không có bản ghi nhật ký nào.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 {% if is_paginated %}
-<nav class="mt-3">
+<nav class="mt-4">
     <ul class="pagination justify-content-center">
         {% if page_obj.has_previous %}
             <li class="page-item">

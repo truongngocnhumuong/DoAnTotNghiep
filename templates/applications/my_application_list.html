@@ -4,14 +4,15 @@
 {% block title %}Hồ sơ của tôi — Hệ thống tuyển dụng{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
     <div>
-        <h1 class="h3 mb-1">Hồ sơ ứng tuyển của tôi</h1>
+        <div class="cl-page-kicker">Theo dõi ứng tuyển</div>
+        <h1 class="h3 fw-bold mb-1">Hồ sơ đã ứng tuyển</h1>
         <p class="text-muted mb-0">
-            Tổng cộng <strong>{{ page_obj.paginator.count }}</strong> hồ sơ đã nộp.
+            <strong>{{ page_obj.paginator.count }}</strong> hồ sơ · Theo dõi tiến độ và kết quả phỏng vấn.
         </p>
     </div>
-    <a href="{% url 'jobs:job-list' %}" class="btn btn-success">
+    <a href="{% url 'jobs:job-list' %}" class="btn btn-brand">
         <i class="bi bi-search me-1"></i>Tìm việc mới
     </a>
 </div>
@@ -20,107 +21,61 @@
 <div class="row g-3">
     {% for row in rows %}
     {% with app=row.app %}
-    <div class="col-12">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body">
-                <div class="row align-items-center g-3">
-
-                    {# Tên vị trí + địa điểm + danh mục #}
-                    <div class="col-md-5">
-                        <h2 class="h6 mb-1 fw-semibold">
-                            <a href="{% url 'applications:application-detail' app.pk %}"
-                               class="text-decoration-none">
+    <div class="col-md-6">
+        <div class="card h-100 cl-card-hover">
+            <div class="card-body p-4 d-flex flex-column gap-2">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div class="min-width-0">
+                        <h2 class="cl-job-title mb-1">
+                            <a href="{% url 'applications:application-detail' app.pk %}">
                                 {{ app.job_post.title }}
                             </a>
                         </h2>
-                        <p class="text-muted small mb-0">
-                            {% if app.job_post.category %}
-                                <i class="bi bi-tag me-1"></i>{{ app.job_post.category.name }}
-                            {% endif %}
-                            {% if app.job_post.location %}
-                                · <i class="bi bi-geo-alt me-1"></i>{{ app.job_post.location }}
-                            {% endif %}
-                        </p>
+                        <div class="cl-job-meta mb-0">
+                            {% if app.job_post.company %}<span class="cl-job-company">{{ app.job_post.company.name }}</span>{% endif %}
+                            {% if app.job_post.company %}<span class="cl-dot">·</span>{% endif %}
+                            <span>Nộp {{ app.applied_at|date:"d/m/Y H:i" }}</span>
+                        </div>
                     </div>
+                    <span class="badge rounded-pill px-3 py-2 flex-shrink-0 bg-{{ row.badge_color }}
+                        {% if row.badge_color == 'info' or row.badge_color == 'warning' %}text-dark{% endif %}">
+                        {{ app.get_current_status_display }}
+                    </span>
+                </div>
 
-                    {# Trạng thái hồ sơ #}
-                    <div class="col-md-2 text-md-center">
-                        <span class="badge bg-{{ row.badge_color }}
-                            {% if row.badge_color == 'info' or row.badge_color == 'warning' %}text-dark{% endif %}">
-                            {{ app.get_current_status_display }}
+                <div class="d-flex flex-wrap gap-3 small text-muted">
+                    {% if app.job_post.category %}
+                        <span><i class="bi bi-tag me-1"></i>{{ app.job_post.category.name }}</span>
+                    {% endif %}
+                    {% if app.job_post.location %}
+                        <span><i class="bi bi-geo-alt me-1"></i>{{ app.job_post.location }}</span>
+                    {% endif %}
+                    {% if app.scoring_status == "SCORED" and app.similarity_score is not None %}
+                        <span class="text-success fw-semibold">
+                            <i class="bi bi-star-fill me-1"></i>Điểm phù hợp: {{ app.similarity_score|floatformat:2 }}
                         </span>
-                    </div>
+                    {% elif app.scoring_status == "PENDING" %}
+                        <span><i class="bi bi-hourglass-split me-1"></i>Đang chờ chấm</span>
+                    {% endif %}
+                </div>
 
-                    {# Chấm điểm #}
-                    <div class="col-md-2 text-md-center">
-                        {% if app.scoring_status == "SCORED" and app.similarity_score is not None %}
-                            <span class="fw-semibold text-success">
-                                {{ app.similarity_score|floatformat:2 }}
-                            </span>
-                            <div class="text-muted small">Điểm phù hợp</div>
-                        {% elif app.scoring_status == "PENDING" %}
-                            <span class="text-muted small">
-                                <i class="bi bi-hourglass-split me-1"></i>Đang chờ chấm
-                            </span>
-                        {% elif app.scoring_status == "EXTRACTION_FAILED" %}
-                            <span class="text-danger small">
-                                <i class="bi bi-exclamation-circle me-1"></i>Lỗi đọc CV
-                            </span>
-                        {% elif app.scoring_status == "INSUFFICIENT_TEXT" %}
-                            <span class="text-warning small">
-                                <i class="bi bi-exclamation-triangle me-1"></i>Nội dung quá ngắn
-                            </span>
-                        {% elif app.scoring_status == "SCORING_FAILED" %}
-                            <span class="text-danger small">
-                                <i class="bi bi-x-circle me-1"></i>Lỗi chấm điểm
-                            </span>
-                        {% else %}
-                            <span class="text-muted small">—</span>
-                        {% endif %}
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-auto pt-2 border-top">
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'applications:application-detail' app.pk %}"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-eye me-1"></i>Xem chi tiết
+                        </a>
+                        <a href="{% url 'applications:cv-download' app.pk %}"
+                           class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-download me-1"></i>Tải CV
+                        </a>
                     </div>
-
-                    {# Ngày nộp + cập nhật #}
-                    <div class="col-md-2 text-md-center">
-                        <div class="small text-muted">Ngày nộp</div>
-                        <div class="small fw-medium">{{ app.applied_at|date:"d/m/Y" }}</div>
-                        <div class="text-muted" style="font-size:.75rem;">
-                            Cập nhật {{ app.updated_at|date:"d/m/Y H:i" }}
-                        </div>
-                    </div>
-
-                    {# Hành động #}
-                    <div class="col-md-1 text-md-end">
-                        <div class="dropdown">
-                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
-                                    type="button" data-bs-toggle="dropdown"
-                                    aria-expanded="false" aria-label="Tùy chọn">
-                                <i class="bi bi-three-dots-vertical"></i>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li>
-                                    <a class="dropdown-item"
-                                       href="{% url 'applications:application-detail' app.pk %}">
-                                        <i class="bi bi-eye me-2"></i>Xem chi tiết
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item"
-                                       href="{% url 'applications:cv-download' app.pk %}">
-                                        <i class="bi bi-download me-2"></i>Tải CV
-                                    </a>
-                                </li>
-                                {% if row.can_withdraw %}
-                                <li>
-                                    <a class="dropdown-item text-danger"
-                                       href="{% url 'applications:withdraw' app.pk %}">
-                                        <i class="bi bi-x-circle me-2"></i>Rút hồ sơ
-                                    </a>
-                                </li>
-                                {% endif %}
-                            </ul>
-                        </div>
-                    </div>
-
+                    {% if row.can_withdraw %}
+                        <a href="{% url 'applications:withdraw' app.pk %}"
+                           class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-x-circle me-1"></i>Rút hồ sơ
+                        </a>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -165,12 +120,14 @@
 {% endif %}
 
 {% else %}
-<div class="text-center py-5">
-    <i class="bi bi-inbox display-5 text-muted d-block mb-3"></i>
-    <h5 class="text-muted mb-3">Bạn chưa nộp hồ sơ cho vị trí nào.</h5>
-    <a href="{% url 'jobs:job-list' %}" class="btn btn-success">
-        <i class="bi bi-search me-1"></i>Khám phá việc làm
-    </a>
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-inbox display-5 text-muted opacity-50 d-block mb-3"></i>
+        <h5 class="text-muted mb-3">Bạn chưa nộp hồ sơ cho vị trí nào.</h5>
+        <a href="{% url 'jobs:job-list' %}" class="btn btn-brand">
+            <i class="bi bi-search me-1"></i>Khám phá việc làm
+        </a>
+    </div>
 </div>
 {% endif %}
 {% endblock %}

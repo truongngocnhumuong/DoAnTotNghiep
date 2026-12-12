@@ -1,68 +1,65 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-brand">
+{% load static %}
+<nav class="navbar navbar-expand-lg cl-navbar sticky-top">
     <div class="container">
-        <a class="navbar-brand fw-semibold" href="{% url 'jobs:home' %}">
-            <i class="bi bi-house-door-fill me-1"></i>Trang chủ
+        <a class="navbar-brand d-flex align-items-center gap-2 me-4" href="{% url 'jobs:home' %}">
+            <span class="cl-brand-badge">
+                <i class="bi bi-briefcase-fill"></i>
+            </span>
+            <span>Tuyển dụng</span>
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu">
+        <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="mainNavbar">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            {# ── Điều hướng chính theo vai trò ── #}
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
                 {% if user.is_authenticated %}
                     {% if user.role == user.Role.CANDIDATE %}
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'jobs:job-list' %}">Việc làm</a>
+                            <a class="nav-link {% if request.resolver_match.url_name == 'job-list' %}active{% endif %}" href="{% url 'jobs:job-list' %}">Việc làm</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'jobs:recommended-jobs' %}">Việc làm gợi ý</a>
+                            <a class="nav-link {% if request.resolver_match.url_name == 'recommended-jobs' %}active{% endif %}" href="{% url 'jobs:recommended-jobs' %}">Việc làm gợi ý</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'applications:my-applications' %}">Hồ sơ của tôi</a>
+                            <a class="nav-link {% if request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'cv-list' %}active{% endif %}" href="{% url 'candidate:profile' %}">Hồ sơ &amp; CV</a>
+                        </li>
+                    {% elif user.role == user.Role.HR %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'hr-job-list' or request.resolver_match.url_name == 'hr-job-create' %}active{% endif %}" href="{% url 'jobs:hr-job-list' %}">Tin tuyển dụng</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'interviews:list' %}">Lịch phỏng vấn</a>
+                            <a class="nav-link {% if request.resolver_match.url_name == 'application-list' %}active{% endif %}" href="{% url 'applications:application-list' %}">Hồ sơ ứng tuyển</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'candidate:profile' %}">Hồ sơ cá nhân</a>
+                            <a class="nav-link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:index' %}">Bảng thống kê</a>
+                        </li>
+                    {% elif user.role == user.Role.ADMIN %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'user-list' %}active{% endif %}" href="{% url 'accounts:user-list' %}">Người dùng</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'candidate:cv-list' %}">Quản lý CV</a>
-                        </li>
-                    {% endif %}
-                    {% if user.role == user.Role.HR %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'jobs:hr-job-list' %}">Tin tuyển dụng</a>
+                            <a class="nav-link {% if request.resolver_match.url_name == 'application-list' %}active{% endif %}" href="{% url 'applications:application-list' %}">Hồ sơ ứng tuyển</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'company:update' %}">Thông tin công ty</a>
-                        </li>
-                    {% endif %}
-                    {% if user.role == user.Role.HR or user.role == user.Role.ADMIN %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'applications:application-list' %}">Hồ sơ ứng tuyển</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'dashboard:index' %}">Bảng thống kê</a>
-                        </li>
-                    {% endif %}
-                    {% if user.role == user.Role.ADMIN %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'accounts:user-list' %}">Quản lý người dùng</a>
+                            <a class="nav-link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:index' %}">Bảng thống kê</a>
                         </li>
                     {% endif %}
                 {% else %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'jobs:job-list' %}">Việc làm</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'job-list' %}active{% endif %}" href="{% url 'jobs:job-list' %}">Việc làm</a>
                     </li>
                 {% endif %}
             </ul>
-            <ul class="navbar-nav ms-auto">
+
+            {# ── Khu vực người dùng ── #}
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
                 {% if user.is_authenticated %}
                     <li class="nav-item">
-                        <a class="nav-link position-relative" href="{% url 'notifications:list' %}" title="Thông báo" aria-label="Thông báo">
+                        <a class="nav-link cl-bell-btn position-relative" href="{% url 'notifications:list' %}" title="Thông báo" aria-label="Thông báo">
                             <i class="bi bi-bell-fill"></i>
                             {% if unread_notifications_count %}
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
                                     {{ unread_notifications_count }}
                                     <span class="visually-hidden">thông báo chưa đọc</span>
                                 </span>
@@ -70,30 +67,103 @@
                         </a>
                     </li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-person-circle me-1"></i>{{ user.full_name|default:user.username }}
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 py-1 px-2" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="cl-avatar-circle">
+                                {{ user.full_name|default:user.username|slice:":1" }}
+                            </span>
+                            <span class="fw-medium text-dark d-none d-lg-inline">{{ user.full_name|default:user.username }}</span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><span class="dropdown-item-text small text-muted">{{ user.get_role_display }}</span></li>
-                            <li><a class="dropdown-item" href="{% url 'account:index' %}"><i class="bi bi-person-gear me-2"></i>Tài khoản của tôi</a></li>
-                            {% if user.is_staff %}
-                                <li><a class="dropdown-item" href="{% url 'admin:index' %}">Django Admin</a></li>
+                            <li>
+                                <div class="cl-menu-header">
+                                    <div class="fw-semibold small text-dark text-truncate">{{ user.full_name|default:user.username }}</div>
+                                    <div class="small text-muted">{{ user.get_role_display }}</div>
+                                </div>
+                            </li>
+                            <li><hr class="dropdown-divider my-1"></li>
+
+                            {% if user.role == user.Role.CANDIDATE %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'candidate:profile' %}">
+                                        <i class="bi bi-person-vcard me-2"></i>Hồ sơ &amp; CV
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'applications:my-applications' %}">
+                                        <i class="bi bi-send me-2"></i>Việc đã ứng tuyển
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'interviews:list' %}">
+                                        <i class="bi bi-calendar-check me-2"></i>Lịch phỏng vấn
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'candidate:cv-list' %}">
+                                        <i class="bi bi-file-earmark-text me-2"></i>Quản lý CV
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'jobs:recommended-jobs' %}">
+                                        <i class="bi bi-stars me-2"></i>Việc làm gợi ý
+                                    </a>
+                                </li>
+                            {% elif user.role == user.Role.HR %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'jobs:hr-job-list' %}">
+                                        <i class="bi bi-briefcase me-2"></i>Tin tuyển dụng
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'company:update' %}">
+                                        <i class="bi bi-building me-2"></i>Thông tin công ty
+                                    </a>
+                                </li>
+                            {% elif user.role == user.Role.ADMIN %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'accounts:user-list' %}">
+                                        <i class="bi bi-people me-2"></i>Quản lý người dùng
+                                    </a>
+                                </li>
                             {% endif %}
-                            <li><hr class="dropdown-divider"></li>
+
+                            <li>
+                                <a class="dropdown-item" href="{% url 'notifications:list' %}">
+                                    <i class="bi bi-bell me-2"></i>Thông báo
+                                    {% if unread_notifications_count %}
+                                        <span class="badge rounded-pill bg-danger ms-1">{{ unread_notifications_count }}</span>
+                                    {% endif %}
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'account:index' %}">
+                                    <i class="bi bi-person-gear me-2"></i>Tài khoản của tôi
+                                </a>
+                            </li>
+                            {% if user.is_staff %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'admin:index' %}">
+                                        <i class="bi bi-sliders me-2"></i>Django Admin
+                                    </a>
+                                </li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider my-1"></li>
                             <li>
                                 <form method="post" action="{% url 'accounts:logout' %}">
                                     {% csrf_token %}
-                                    <button type="submit" class="dropdown-item">Đăng xuất</button>
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                                    </button>
                                 </form>
                             </li>
                         </ul>
                     </li>
                 {% else %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'accounts:register' %}">Đăng ký</a>
+                        <a class="btn btn-outline-primary btn-sm px-3" href="{% url 'accounts:login' %}">Đăng nhập</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'accounts:login' %}">Đăng nhập</a>
+                        <a class="btn btn-brand btn-sm px-3" href="{% url 'accounts:register' %}">Đăng ký</a>
                     </li>
                 {% endif %}
             </ul>

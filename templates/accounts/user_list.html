@@ -3,9 +3,10 @@
 {% block title %}Quản lý người dùng — Hệ thống tuyển dụng{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
     <div>
-        <h1 class="h3 mb-1">Quản lý người dùng</h1>
+        <div class="cl-page-kicker">Quản trị hệ thống</div>
+        <h1 class="h3 fw-bold mb-1">Quản lý người dùng</h1>
         <p class="text-muted mb-0">Tìm kiếm, lọc, xem chi tiết và khóa/mở tài khoản người dùng.</p>
     </div>
     <a href="{% url 'accounts:user-create' %}" class="btn btn-brand">
@@ -13,106 +14,112 @@
     </a>
 </div>
 
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-4">
-        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Tên đăng nhập, email hoặc họ tên">
+<div class="card mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Tên đăng nhập, email hoặc họ tên">
+            </div>
+            <div class="col-md-3">
+                <select name="role" class="form-select">
+                    <option value="">Tất cả vai trò</option>
+                    {% for value, label in role_choices %}
+                        <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="active" {% if status_filter == "active" %}selected{% endif %}>Hoạt động</option>
+                    <option value="locked" {% if status_filter == "locked" %}selected{% endif %}>Đã khóa</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-brand flex-grow-1">
+                    <i class="bi bi-search me-1"></i>Lọc
+                </button>
+                <a href="{% url 'accounts:user-list' %}" class="btn btn-outline-secondary">Xóa</a>
+            </div>
+        </form>
     </div>
-    <div class="col-md-3">
-        <select name="role" class="form-select">
-            <option value="">Tất cả vai trò</option>
-            {% for value, label in role_choices %}
-                <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="col-md-3">
-        <select name="status" class="form-select">
-            <option value="">Tất cả trạng thái</option>
-            <option value="active" {% if status_filter == "active" %}selected{% endif %}>Hoạt động</option>
-            <option value="locked" {% if status_filter == "locked" %}selected{% endif %}>Đã khóa</option>
-        </select>
-    </div>
-    <div class="col-md-2 d-flex gap-2">
-        <button type="submit" class="btn btn-outline-secondary flex-grow-1">
-            <i class="bi bi-search me-1"></i>Lọc
-        </button>
-        <a href="{% url 'accounts:user-list' %}" class="btn btn-outline-secondary">Xóa</a>
-    </div>
-</form>
+</div>
 
-<div class="table-responsive">
-    <table class="table table-striped align-middle">
-        <thead>
-            <tr>
-                <th>Tên đăng nhập</th>
-                <th>Họ tên</th>
-                <th>Email</th>
-                <th>Vai trò</th>
-                <th>Trạng thái</th>
-                <th class="text-end">Thao tác</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for account in users %}
+<div class="cl-table-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
                 <tr>
-                    <td class="fw-semibold">{{ account.username }}</td>
-                    <td>{{ account.full_name }}</td>
-                    <td>{{ account.email }}</td>
-                    <td>
-                        {% if account.role == "ADMIN" %}
-                            <span class="badge bg-dark">Quản trị</span>
-                        {% elif account.role == "HR" %}
-                            <span class="badge bg-primary">Nhà tuyển dụng</span>
-                        {% else %}
-                            <span class="badge bg-secondary">Ứng viên</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if account.is_active %}
-                            <span class="badge bg-success-subtle text-success border border-success-subtle">Hoạt động</span>
-                        {% else %}
-                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Đã khóa</span>
-                        {% endif %}
-                    </td>
-                    <td class="text-end">
-                        <div class="d-inline-flex align-items-center gap-2">
-                            <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:user-detail' account.pk %}">
-                                <i class="bi bi-eye me-1"></i>Chi tiết
-                            </a>
-                            <a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:user-update' account.pk %}">
-                                <i class="bi bi-pencil me-1"></i>Sửa
-                            </a>
-                            {% if account.pk == request.user.pk %}
-                                <span class="badge bg-light text-muted border py-2">Bạn đang đăng nhập</span>
+                    <th>Tên đăng nhập</th>
+                    <th>Họ tên</th>
+                    <th>Email</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in users %}
+                    <tr>
+                        <td class="fw-semibold">{{ account.username }}</td>
+                        <td>{{ account.full_name }}</td>
+                        <td class="text-muted small">{{ account.email }}</td>
+                        <td>
+                            {% if account.role == "ADMIN" %}
+                                <span class="badge bg-dark">Quản trị</span>
+                            {% elif account.role == "HR" %}
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Nhà tuyển dụng</span>
                             {% else %}
-                                <form method="post" action="{% url 'accounts:user-toggle-active' account.pk %}" class="d-inline">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                    {% if account.is_active %}
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc chắn muốn KHÓA tài khoản {{ account.username }}?');">
-                                            <i class="bi bi-lock-fill me-1"></i>Khóa
-                                        </button>
-                                    {% else %}
-                                        <button type="submit" class="btn btn-sm btn-outline-success" onclick="return confirm('Bạn có chắc chắn muốn MỞ KHÓA tài khoản {{ account.username }}?');">
-                                            <i class="bi bi-unlock-fill me-1"></i>Mở khóa
-                                        </button>
-                                    {% endif %}
-                                </form>
+                                <span class="badge bg-secondary-subtle text-secondary border">Ứng viên</span>
                             {% endif %}
-                        </div>
-                    </td>
-                </tr>
-            {% empty %}
-                <tr>
-                    <td colspan="6" class="text-center py-4 text-muted">Không tìm thấy tài khoản nào.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+                        </td>
+                        <td>
+                            {% if account.is_active %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Hoạt động</span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Đã khóa</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex align-items-center gap-2">
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:user-detail' account.pk %}">
+                                    <i class="bi bi-eye me-1"></i>Chi tiết
+                                </a>
+                                <a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:user-update' account.pk %}">
+                                    <i class="bi bi-pencil me-1"></i>Sửa
+                                </a>
+                                {% if account.pk == request.user.pk %}
+                                    <span class="badge bg-light text-muted border py-2">Bạn đang đăng nhập</span>
+                                {% else %}
+                                    <form method="post" action="{% url 'accounts:user-toggle-active' account.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        {% if account.is_active %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc chắn muốn KHÓA tài khoản {{ account.username }}?');">
+                                                <i class="bi bi-lock-fill me-1"></i>Khóa
+                                            </button>
+                                        {% else %}
+                                            <button type="submit" class="btn btn-sm btn-outline-success" onclick="return confirm('Bạn có chắc chắn muốn MỞ KHÓA tài khoản {{ account.username }}?');">
+                                                <i class="bi bi-unlock-fill me-1"></i>Mở khóa
+                                            </button>
+                                        {% endif %}
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">Không tìm thấy tài khoản nào.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 {% if is_paginated %}
-<nav class="mt-3">
+<nav class="mt-4">
     <ul class="pagination justify-content-center">
         {% if page_obj.has_previous %}
             <li class="page-item"><a class="page-link" href="?q={{ q }}&role={{ role_filter }}&status={{ status_filter }}&page={{ page_obj.previous_page_number }}">Trước</a></li>

@@ -4,12 +4,13 @@
 {% block title %}Lịch phỏng vấn của tôi — Hệ thống tuyển dụng{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
     <div>
-        <h1 class="h3 mb-1"><i class="bi bi-calendar-event me-2 text-primary"></i>Lịch phỏng vấn của tôi</h1>
+        <div class="cl-page-kicker">Lịch hẹn</div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-calendar-event me-2 text-primary"></i>Lịch phỏng vấn của tôi</h1>
         <p class="text-muted mb-0">Theo dõi, xác nhận và đề nghị đổi lịch phỏng vấn.</p>
     </div>
-    <a href="{% url 'applications:my-applications' %}" class="btn btn-outline-secondary">
+    <a href="{% url 'applications:my-applications' %}" class="btn btn-outline-primary">
         <i class="bi bi-file-earmark-text me-1"></i>Hồ sơ của tôi
     </a>
 </div>
@@ -19,25 +20,30 @@
     {% for row in rows %}
     {% with schedule=row.schedule %}
     <div class="col-12">
-        <div class="card shadow-sm border-0">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                    <div>
-                        <h2 class="h6 mb-1 fw-semibold">{{ schedule.round_name }}</h2>
-                        <p class="text-muted small mb-0">
-                            <i class="bi bi-briefcase me-1"></i>{{ schedule.application.job_post.title }}
-                        </p>
+        <div class="card cl-card-hover">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="cl-icon-box">
+                            <i class="bi bi-calendar2-check fs-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="h6 mb-1 fw-bold">{{ schedule.round_name }}</h2>
+                            <p class="text-muted small mb-0">
+                                <i class="bi bi-briefcase me-1"></i>{{ schedule.application.job_post.title }}
+                            </p>
+                        </div>
                     </div>
-                    <span class="badge bg-{{ row.badge_color }}
+                    <span class="badge rounded-pill px-3 py-2 bg-{{ row.badge_color }}
                         {% if row.badge_color == 'warning' or row.badge_color == 'info' %}text-dark{% endif %}">
                         {{ schedule.get_status_display }}
                     </span>
                 </div>
 
-                <dl class="row mt-3 mb-0 small">
+                <dl class="row mb-3 small">
                     <dt class="col-sm-3 text-muted">Thời gian</dt>
-                    <dd class="col-sm-9">
-                        <i class="bi bi-clock me-1"></i>{{ schedule.scheduled_at|date:"d/m/Y H:i" }}
+                    <dd class="col-sm-9 fw-semibold">
+                        <i class="bi bi-clock me-1 text-primary"></i>{{ schedule.scheduled_at|date:"d/m/Y H:i" }}
                     </dd>
 
                     <dt class="col-sm-3 text-muted">Thời lượng</dt>
@@ -46,9 +52,9 @@
                     <dt class="col-sm-3 text-muted">Hình thức</dt>
                     <dd class="col-sm-9">
                         {% if schedule.mode == "ONLINE" %}
-                            <i class="bi bi-camera-video me-1"></i>{{ schedule.get_mode_display }}
+                            <i class="bi bi-camera-video me-1 text-primary"></i>{{ schedule.get_mode_display }}
                         {% else %}
-                            <i class="bi bi-geo-alt me-1"></i>{{ schedule.get_mode_display }}
+                            <i class="bi bi-geo-alt me-1 text-danger"></i>{{ schedule.get_mode_display }}
                         {% endif %}
                     </dd>
 
@@ -66,7 +72,7 @@
                 </dl>
 
                 {% if schedule.status == "RESCHEDULE_REQUESTED" %}
-                <div class="alert alert-info py-2 px-3 small mb-3" role="alert">
+                <div class="alert alert-info py-2 px-3 small mb-3 border-0" role="alert">
                     <i class="bi bi-hourglass-split me-1"></i>
                     Bạn đã đề nghị đổi sang
                     <strong>{{ schedule.requested_time|date:"d/m/Y H:i" }}</strong>.
@@ -77,7 +83,7 @@
                 </div>
                 {% endif %}
 
-                <div class="d-flex gap-2 flex-wrap">
+                <div class="d-flex gap-2 flex-wrap pt-2 border-top">
                     {% if row.can_confirm %}
                     <form method="post"
                           action="{% url 'interviews:confirm' schedule.pk %}"
@@ -101,7 +107,7 @@
                     {% endif %}
 
                     <a href="{% url 'applications:application-detail' schedule.application.pk %}"
-                       class="btn btn-sm btn-outline-secondary">
+                       class="btn btn-sm btn-outline-secondary ms-auto">
                         <i class="bi bi-eye me-1"></i>Xem hồ sơ
                     </a>
                 </div>
@@ -112,12 +118,14 @@
     {% endfor %}
 </div>
 {% else %}
-<div class="text-center py-5">
-    <i class="bi bi-calendar-x display-5 text-muted d-block mb-3"></i>
-    <h5 class="text-muted mb-3">Bạn chưa có lịch phỏng vấn nào.</h5>
-    <a href="{% url 'applications:my-applications' %}" class="btn btn-primary">
-        <i class="bi bi-file-earmark-text me-1"></i>Xem hồ sơ ứng tuyển
-    </a>
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-calendar-x display-5 text-muted opacity-50 d-block mb-3"></i>
+        <h5 class="text-muted mb-3">Bạn chưa có lịch phỏng vấn nào.</h5>
+        <a href="{% url 'applications:my-applications' %}" class="btn btn-brand">
+            <i class="bi bi-file-earmark-text me-1"></i>Xem hồ sơ ứng tuyển
+        </a>
+    </div>
 </div>
 {% endif %}
 {% endblock %}

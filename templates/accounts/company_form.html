@@ -3,39 +3,38 @@
 {% block title %}Thông tin doanh nghiệp — Hệ thống tuyển dụng{% endblock %}
 
 {% block content %}
-<div class="row">
-    <div class="col-lg-4 mb-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body p-4">
                 <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center"
-                         style="width:56px;height:56px;">
-                        <i class="bi bi-building text-primary fs-3"></i>
+                    <div class="cl-icon-box-lg">
+                        <i class="bi bi-building fs-3"></i>
                     </div>
-                    <div>
-                        <div class="fw-bold">{{ company.name|default:"Doanh nghiệp" }}</div>
-                        <div class="text-muted small">{{ request.user.email }}</div>
+                    <div class="min-width-0">
+                        <div class="fw-bold fs-6 text-truncate">{{ company.name|default:"Doanh nghiệp" }}</div>
+                        <div class="text-muted small text-truncate">{{ request.user.email }}</div>
                     </div>
                 </div>
                 <ul class="list-unstyled small mb-0">
                     <li class="d-flex justify-content-between border-top py-2">
                         <span class="text-muted">Mã số thuế</span>
-                        <span>{{ company.tax_code|default:"—" }}</span>
+                        <span class="fw-semibold">{{ company.tax_code|default:"—" }}</span>
                     </li>
                     <li class="d-flex justify-content-between border-top py-2">
                         <span class="text-muted">Thành phố</span>
-                        <span>{{ company.city|default:"—" }}</span>
+                        <span class="fw-semibold">{{ company.city|default:"—" }}</span>
                     </li>
                     <li class="d-flex justify-content-between border-top py-2">
                         <span class="text-muted">Số tin tuyển dụng</span>
-                        <span>{{ company.job_posts.count }}</span>
+                        <span class="fw-semibold">{{ company.job_posts.count }}</span>
                     </li>
                 </ul>
                 <div class="d-grid gap-2 mt-3">
                     <a href="{% url 'jobs:hr-job-list' %}" class="btn btn-outline-primary btn-sm">
                         <i class="bi bi-briefcase me-1"></i>Quản lý tin tuyển dụng
                     </a>
-                    <a href="{% url 'account:index' %}" class="btn btn-outline-secondary btn-sm">
+                    <a href="{% url 'account:index' %}" class="btn btn-brand btn-sm">
                         <i class="bi bi-person-gear me-1"></i>Tài khoản của tôi
                     </a>
                 </div>
@@ -44,12 +43,13 @@
     </div>
 
     <div class="col-lg-8">
-        <div class="mb-4">
-            <h1 class="h3 mb-1">{{ page_title|default:"Thông tin doanh nghiệp" }}</h1>
-            <p class="text-muted mb-0">Cập nhật thông tin doanh nghiệp để ứng viên hiểu rõ hơn về bạn.</p>
-        </div>
-
-        <div class="card shadow-sm">
+        <div class="card overflow-hidden">
+            <div class="bg-brand text-white p-4">
+                <h1 class="h4 fw-bold text-white mb-1">
+                    <i class="bi bi-building-gear me-2"></i>{{ page_title|default:"Thông tin doanh nghiệp" }}
+                </h1>
+                <p class="small mb-0 opacity-75">Cập nhật thông tin doanh nghiệp để ứng viên hiểu rõ hơn về bạn.</p>
+            </div>
             <div class="card-body p-4">
                 <form method="post" novalidate>
                     {% csrf_token %}
@@ -66,9 +66,11 @@
                     {% if form.non_field_errors %}
                         <div class="alert alert-danger mt-3">{{ form.non_field_errors }}</div>
                     {% endif %}
-                    <button type="submit" class="btn btn-brand mt-4">
-                        <i class="bi bi-check2 me-1"></i>Lưu thông tin
-                    </button>
+                    <div class="mt-4 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-brand px-4">
+                            <i class="bi bi-check2 me-1"></i>Lưu thông tin
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>

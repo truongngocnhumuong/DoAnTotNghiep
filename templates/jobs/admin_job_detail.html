@@ -8,37 +8,39 @@
         <a href="{% url 'admin_jobs:job-list' %}" class="text-decoration-none small text-muted">
             <i class="bi bi-arrow-left me-1"></i>Danh sách tin tuyển dụng
         </a>
-        <h1 class="h3 mb-1 mt-1">{{ job.title }}</h1>
+        <h1 class="h3 fw-bold mb-1 mt-1">{{ job.title }}</h1>
         <p class="text-muted mb-0">{{ job.company.name }} · {{ job.location|default:"—" }}</p>
     </div>
     <div>
         {% if job.status == "OPEN" %}
-            <span class="badge bg-success align-middle">Đang mở</span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill">Đang mở</span>
         {% elif job.status == "CLOSED" %}
-            <span class="badge bg-secondary align-middle">Đã đóng</span>
+            <span class="badge bg-secondary-subtle text-secondary border px-3 py-2 rounded-pill">Đã đóng</span>
         {% else %}
-            <span class="badge bg-light text-dark border align-middle">Nháp</span>
+            <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">Nháp</span>
         {% endif %}
         {% if job.admin_closed %}
-            <span class="badge bg-danger align-middle ms-1">Admin đóng</span>
+            <span class="badge bg-danger px-3 py-2 rounded-pill ms-1">Admin đóng</span>
         {% endif %}
     </div>
 </div>
 
 {% if job.admin_closed and job.admin_note %}
-<div class="alert alert-danger">
+<div class="alert alert-danger border-0 shadow-sm">
     <strong>Lý do Admin đóng tin:</strong> {{ job.admin_note }}
 </div>
 {% endif %}
 
 <div class="row g-4">
     <div class="col-lg-8">
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-semibold">Thông tin chung</div>
-            <div class="card-body">
+        <div class="card mb-4">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-info-circle me-2 text-primary"></i>Thông tin chung
+            </div>
+            <div class="card-body p-4">
                 <div class="row mb-2">
                     <div class="col-sm-4 text-muted">Danh mục</div>
-                    <div class="col-sm-8">{{ job.category.name|default:"—" }}</div>
+                    <div class="col-sm-8 fw-medium">{{ job.category.name|default:"—" }}</div>
                 </div>
                 <div class="row mb-2">
                     <div class="col-sm-4 text-muted">Hình thức</div>
@@ -50,7 +52,7 @@
                 </div>
                 <div class="row mb-2">
                     <div class="col-sm-4 text-muted">Lương</div>
-                    <div class="col-sm-8">
+                    <div class="col-sm-8 text-success fw-semibold">
                         {% if job.salary_min or job.salary_max %}
                             {{ job.salary_min|default:"0" }} - {{ job.salary_max|default:"∞" }} triệu VND
                         {% else %}Thỏa thuận{% endif %}
@@ -66,7 +68,7 @@
                 </div>
                 <div class="row mb-2">
                     <div class="col-sm-4 text-muted">Số hồ sơ (chưa rút)</div>
-                    <div class="col-sm-8">{{ application_count }}</div>
+                    <div class="col-sm-8 fw-semibold">{{ application_count }}</div>
                 </div>
                 <div class="row">
                     <div class="col-sm-4 text-muted">Người đăng</div>
@@ -75,31 +77,33 @@
             </div>
         </div>
 
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-semibold">Mô tả công việc</div>
-            <div class="card-body"><div style="white-space: pre-line">{{ job.description }}</div></div>
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h6 cl-section-heading mb-2">Mô tả công việc</h2>
+                <div class="mb-4" style="white-space: pre-line">{{ job.description }}</div>
+
+                <h2 class="h6 cl-section-heading mb-2">Yêu cầu ứng viên</h2>
+                <div class="{% if job.benefits %}mb-4{% endif %}" style="white-space: pre-line">{{ job.requirements }}</div>
+
+                {% if job.benefits %}
+                <h2 class="h6 cl-section-heading mb-2">Quyền lợi</h2>
+                <div style="white-space: pre-line">{{ job.benefits }}</div>
+                {% endif %}
+            </div>
         </div>
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-semibold">Yêu cầu ứng viên</div>
-            <div class="card-body"><div style="white-space: pre-line">{{ job.requirements }}</div></div>
-        </div>
-        {% if job.benefits %}
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-semibold">Quyền lợi</div>
-            <div class="card-body"><div style="white-space: pre-line">{{ job.benefits }}</div></div>
-        </div>
-        {% endif %}
     </div>
 
     <div class="col-lg-4">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-semibold">Hoạt động tuyển dụng</div>
-            <div class="card-body">
+        <div class="card">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-shield-check me-2 text-primary"></i>Kiểm duyệt tin đăng
+            </div>
+            <div class="card-body p-4">
                 {% if can_close %}
                     <form method="post" action="{% url 'admin_jobs:job-close' job.pk %}" onsubmit="return confirm('Đóng tin {{ job.title }}?');">
                         {% csrf_token %}
                         <label class="form-label" for="reason">Lý do đóng tin <span class="text-danger">*</span></label>
-                        <textarea name="reason" id="reason" rows="3" class="form-control mb-2" required minlength="1" placeholder="Nhập lý do đóng tin vi phạm…"></textarea>
+                        <textarea name="reason" id="reason" rows="3" class="form-control mb-3" required minlength="1" placeholder="Nhập lý do đóng tin vi phạm…"></textarea>
                         <button type="submit" class="btn btn-danger w-100">
                             <i class="bi bi-x-circle me-1"></i>Đóng tin
                         </button>

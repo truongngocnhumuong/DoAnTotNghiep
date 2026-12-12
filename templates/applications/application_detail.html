@@ -27,22 +27,22 @@
     <div class="col-lg-8">
 
         {# Thông tin hồ sơ #}
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-white fw-semibold">
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">
                 <i class="bi bi-file-person me-2 text-primary"></i>Thông tin hồ sơ
             </div>
-            <div class="card-body">
+            <div class="card-body p-4">
                 <dl class="row mb-0">
                     <dt class="col-sm-4 text-muted">Vị trí ứng tuyển</dt>
-                    <dd class="col-sm-8">
-                        <a href="{% url 'jobs:job-detail' application.job_post.pk %}">
+                    <dd class="col-sm-8 fw-semibold">
+                        <a href="{% url 'jobs:job-detail' application.job_post.pk %}" class="text-decoration-none">
                             {{ application.job_post.title }}
                         </a>
                     </dd>
 
                     {% if request.user.role != "CANDIDATE" %}
                     <dt class="col-sm-4 text-muted">Ứng viên</dt>
-                    <dd class="col-sm-8">{{ application.candidate.full_name }}</dd>
+                    <dd class="col-sm-8 fw-medium">{{ application.candidate.full_name }}</dd>
 
                     <dt class="col-sm-4 text-muted">Email</dt>
                     <dd class="col-sm-8">{{ application.candidate.email }}</dd>
@@ -80,7 +80,6 @@
                     </dd>
                 </dl>
 
-                {# Nút rút hồ sơ — chỉ Ứng viên, khi còn rút được #}
                 {% if can_withdraw %}
                 <div class="mt-3 pt-3 border-top">
                     <a href="{% url 'applications:withdraw' application.pk %}"
@@ -94,14 +93,14 @@
 
         {# Hồ sơ ứng viên — chỉ HR/Admin xem #}
         {% if candidate_profile %}
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-white fw-semibold">
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">
                 <i class="bi bi-person-vcard me-2 text-primary"></i>Hồ sơ ứng viên
             </div>
-            <div class="card-body">
+            <div class="card-body p-4">
                 <dl class="row mb-0">
                     <dt class="col-sm-4 text-muted">Vị trí mong muốn</dt>
-                    <dd class="col-sm-8">{{ candidate_profile.desired_position|default:"—" }}</dd>
+                    <dd class="col-sm-8 fw-medium">{{ candidate_profile.desired_position|default:"—" }}</dd>
 
                     <dt class="col-sm-4 text-muted">Học vấn</dt>
                     <dd class="col-sm-8">{{ candidate_profile.education|default:"—" }}</dd>
@@ -118,7 +117,7 @@
                     <dd class="col-sm-8">
                         {% if candidate_profile.skill_list %}
                             {% for skill in candidate_profile.skill_list %}
-                                <span class="badge bg-light text-dark border me-1">{{ skill }}</span>
+                                <span class="badge bg-light text-dark border me-1 mb-1">{{ skill }}</span>
                             {% endfor %}
                         {% else %}—{% endif %}
                     </dd>
@@ -132,12 +131,12 @@
                     <dt class="col-sm-4 text-muted">Ưu tiên</dt>
                     <dd class="col-sm-8">
                         {% if candidate_profile.preferred_category %}
-                            <span class="badge bg-light text-dark border">
+                            <span class="badge bg-light text-dark border me-1">
                                 <i class="bi bi-tag me-1"></i>{{ candidate_profile.preferred_category.name }}
                             </span>
                         {% endif %}
                         {% if candidate_profile.preferred_work_mode %}
-                            <span class="badge bg-light text-dark border">
+                            <span class="badge bg-light text-dark border me-1">
                                 <i class="bi bi-briefcase me-1"></i>{{ candidate_profile.get_preferred_work_mode_display }}
                             </span>
                         {% endif %}
@@ -154,16 +153,16 @@
         {% endif %}
 
         {# Lịch sử trạng thái #}
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-white fw-semibold">
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">
                 <i class="bi bi-clock-history me-2 text-secondary"></i>Lịch sử trạng thái
             </div>
             <div class="card-body p-0">
                 {% if status_history %}
                 <ul class="list-group list-group-flush">
                     {% for history in status_history %}
-                    <li class="list-group-item">
-                        <div class="d-flex justify-content-between align-items-start">
+                    <li class="list-group-item px-4 py-3">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
                             <div>
                                 {% if history.from_status %}
                                     <span class="badge bg-light text-dark border">
@@ -199,20 +198,20 @@
                     {% endfor %}
                 </ul>
                 {% else %}
-                <p class="text-muted p-3 mb-0">Chưa có lịch sử trạng thái.</p>
+                <p class="text-muted p-4 mb-0">Chưa có lịch sử trạng thái.</p>
                 {% endif %}
             </div>
         </div>
 
         {# Phản hồi từ HR — Ứng viên nhìn thấy được #}
         {% if public_notes %}
-        <div class="card shadow-sm mb-3 border-info">
+        <div class="card mb-3 border-info">
             <div class="card-header bg-info bg-opacity-10 fw-semibold">
                 <i class="bi bi-chat-square-text me-2 text-info"></i>Phản hồi từ Nhà tuyển dụng
             </div>
-            <div class="card-body p-3">
+            <div class="card-body p-4">
                 {% for note in public_notes %}
-                <div class="mb-3 p-3 rounded border {% if note.feedback_result == 'SUITABLE' %}border-success bg-success bg-opacity-10{% elif note.feedback_result == 'NOT_SUITABLE' %}border-danger bg-danger bg-opacity-10{% elif note.feedback_result == 'CONSIDERING' %}border-warning bg-warning bg-opacity-10{% endif %}">
+                <div class="mb-3 p-3 rounded-3 border {% if note.feedback_result == 'SUITABLE' %}border-success bg-success bg-opacity-10{% elif note.feedback_result == 'NOT_SUITABLE' %}border-danger bg-danger bg-opacity-10{% elif note.feedback_result == 'CONSIDERING' %}border-warning bg-warning bg-opacity-10{% endif %}">
                     <div class="d-flex justify-content-between align-items-start">
                         <strong>{{ note.title }}</strong>
                         <span class="text-muted small text-nowrap ms-3">{{ note.created_at|date:"d/m/Y H:i" }}</span>
@@ -234,46 +233,44 @@
 
         {# Ghi chú phỏng vấn — chỉ HR được xem/thêm #}
         {% if can_manage %}
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+        <div class="card mb-3">
+            <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-journal-text me-2 text-primary"></i>Ghi chú phỏng vấn</span>
                 <span class="badge bg-primary rounded-pill">{{ interview_notes|length }}</span>
             </div>
-            <div class="card-body">
+            <div class="card-body p-4">
                 {% if interview_notes %}
                 <div class="mb-3">
                     {% for note in interview_notes %}
-                    <div class="card border mb-2">
-                        <div class="card-body py-2 px-3">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <span class="fw-semibold">{{ note.title }}</span>
-                                    {% if note.interview_round %}
-                                        <span class="badge bg-secondary ms-1 small">
-                                            Vòng {{ note.interview_round }}
-                                        </span>
-                                    {% endif %}
-                                    {% if note.feedback_result == "SUITABLE" %}
-                                        <span class="badge bg-success ms-1 small">✅ Phù hợp</span>
-                                    {% elif note.feedback_result == "NOT_SUITABLE" %}
-                                        <span class="badge bg-danger ms-1 small">❌ Không phù hợp</span>
-                                    {% elif note.feedback_result == "CONSIDERING" %}
-                                        <span class="badge bg-warning text-dark ms-1 small">🔄 Đang xem xét</span>
-                                    {% endif %}
-                                    {% if note.is_visible_to_candidate %}
-                                        <span class="badge bg-info text-dark ms-1 small">
-                                            <i class="bi bi-bell-fill me-1"></i>Đã thông báo ứng viên
-                                        </span>
-                                    {% endif %}
-                                </div>
-                                <span class="text-muted small text-nowrap ms-3">
-                                    {{ note.created_at|date:"d/m/Y H:i" }}
-                                </span>
+                    <div class="border rounded-3 p-3 mb-2 bg-light">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="fw-semibold">{{ note.title }}</span>
+                                {% if note.interview_round %}
+                                    <span class="badge bg-secondary ms-1 small">
+                                        Vòng {{ note.interview_round }}
+                                    </span>
+                                {% endif %}
+                                {% if note.feedback_result == "SUITABLE" %}
+                                    <span class="badge bg-success ms-1 small">✅ Phù hợp</span>
+                                {% elif note.feedback_result == "NOT_SUITABLE" %}
+                                    <span class="badge bg-danger ms-1 small">❌ Không phù hợp</span>
+                                {% elif note.feedback_result == "CONSIDERING" %}
+                                    <span class="badge bg-warning text-dark ms-1 small">🔄 Đang xem xét</span>
+                                {% endif %}
+                                {% if note.is_visible_to_candidate %}
+                                    <span class="badge bg-info text-dark ms-1 small">
+                                        <i class="bi bi-bell-fill me-1"></i>Đã thông báo ứng viên
+                                    </span>
+                                {% endif %}
                             </div>
-                            <p class="mt-1 mb-1 small">{{ note.content }}</p>
-                            <div class="text-muted small">
-                                <i class="bi bi-person me-1"></i>{{ note.created_by.full_name }}
-                            </div>
+                            <span class="text-muted small text-nowrap ms-3">
+                                {{ note.created_at|date:"d/m/Y H:i" }}
+                            </span>
+                        </div>
+                        <p class="mt-1 mb-1 small">{{ note.content }}</p>
+                        <div class="text-muted small">
+                            <i class="bi bi-person me-1"></i>{{ note.created_by.full_name }}
                         </div>
                     </div>
                     {% endfor %}
@@ -283,7 +280,7 @@
                 {% endif %}
 
                 {# Form thêm ghi chú mới #}
-                <hr class="my-2">
+                <hr class="my-3">
                 <h6 class="fw-semibold mb-2">Thêm ghi chú mới</h6>
                 <form method="post" action="{% url 'applications:add-note' application.pk %}">
                     {% csrf_token %}
@@ -311,7 +308,7 @@
                         </label>
                     </div>
                     <div class="text-end">
-                        <button type="submit" class="btn btn-primary btn-sm">
+                        <button type="submit" class="btn btn-brand btn-sm">
                             <i class="bi bi-plus-circle me-1"></i>Thêm ghi chú
                         </button>
                     </div>
@@ -321,9 +318,9 @@
 
         {# Nút khôi phục hồ sơ — chỉ hiện khi REJECTED #}
         {% if application.current_status == "REJECTED" %}
-        <div class="card border-warning shadow-sm border-0 mb-3">
-            <div class="card-body py-2 px-3 d-flex align-items-center gap-3">
-                <i class="bi bi-arrow-counterclockwise text-warning fs-5"></i>
+        <div class="card border-warning mb-3">
+            <div class="card-body py-3 px-4 d-flex align-items-center gap-3">
+                <i class="bi bi-arrow-counterclockwise text-warning fs-4"></i>
                 <div class="flex-grow-1">
                     <div class="fw-semibold small">Khôi phục hồ sơ từ chối nhầm</div>
                     <div class="text-muted small">
@@ -345,18 +342,18 @@
     <div class="col-lg-4">
 
         {# Điểm chấm #}
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-white fw-semibold">
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">
                 <i class="bi bi-star me-2 text-warning"></i>Kết quả chấm điểm
             </div>
-            <div class="card-body text-center">
+            <div class="card-body p-4 text-center">
                 {% if application.scoring_status == "SCORED" and application.similarity_score is not None %}
                     <div class="display-5 fw-bold text-success mb-1">
                         {{ application.similarity_score|floatformat:3 }}
                     </div>
                     <div class="text-muted small mb-2">Điểm phù hợp CV - JD</div>
                     {% if application.ranking_position %}
-                    <div class="badge bg-primary">
+                    <div class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
                         Xếp hạng #{{ application.ranking_position }}
                     </div>
                     {% endif %}
@@ -383,23 +380,23 @@
         </div>
 
         {# Lịch phỏng vấn #}
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+        <div class="card mb-3">
+            <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-calendar-event me-2 text-primary"></i>Lịch phỏng vấn</span>
                 {% if schedules %}
                 <span class="badge bg-primary rounded-pill">{{ schedules|length }}</span>
                 {% endif %}
             </div>
-            <div class="card-body">
+            <div class="card-body p-4">
                 {% if can_manage %}
                     {% if has_active_schedule %}
-                    <div class="alert alert-warning py-2 px-3 small mb-3" role="alert">
+                    <div class="alert alert-warning py-2 px-3 small mb-3 border-0" role="alert">
                         <i class="bi bi-info-circle me-1"></i>
                         Hồ sơ đang có một lịch phỏng vấn chưa kết thúc.
                     </div>
                     {% else %}
                     <a href="{% url 'applications:schedule-create' application.pk %}"
-                       class="btn btn-sm btn-primary mb-3">
+                       class="btn btn-sm btn-brand mb-3 w-100">
                         <i class="bi bi-calendar-plus me-1"></i>Tạo lịch phỏng vấn
                     </a>
                     {% endif %}
@@ -446,7 +443,7 @@
                 {% endif %}
 
                 {% if request.user.role == "CANDIDATE" %}
-                <a href="{% url 'interviews:list' %}" class="btn btn-sm btn-outline-secondary mt-2">
+                <a href="{% url 'interviews:list' %}" class="btn btn-sm btn-outline-secondary mt-2 w-100">
                     <i class="bi bi-calendar-week me-1"></i>Quản lý lịch phỏng vấn
                 </a>
                 {% endif %}
@@ -454,30 +451,30 @@
         </div>
 
         {# Thông tin tin tuyển dụng #}
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white fw-semibold">
+        <div class="card">
+            <div class="card-header fw-semibold">
                 <i class="bi bi-briefcase me-2 text-primary"></i>Thông tin tuyển dụng
             </div>
             <ul class="list-group list-group-flush">
                 {% if application.job_post.category %}
-                <li class="list-group-item d-flex justify-content-between">
+                <li class="list-group-item d-flex justify-content-between py-3">
                     <span class="text-muted small">Danh mục</span>
-                    <span class="small">{{ application.job_post.category.name }}</span>
+                    <span class="small fw-medium">{{ application.job_post.category.name }}</span>
                 </li>
                 {% endif %}
                 {% if application.job_post.location %}
-                <li class="list-group-item d-flex justify-content-between">
+                <li class="list-group-item d-flex justify-content-between py-3">
                     <span class="text-muted small">Địa điểm</span>
-                    <span class="small">{{ application.job_post.location }}</span>
+                    <span class="small fw-medium">{{ application.job_post.location }}</span>
                 </li>
                 {% endif %}
-                <li class="list-group-item d-flex justify-content-between">
+                <li class="list-group-item d-flex justify-content-between py-3">
                     <span class="text-muted small">Hạn nộp</span>
-                    <span class="small">{{ application.job_post.deadline|date:"d/m/Y" }}</span>
+                    <span class="small fw-medium">{{ application.job_post.deadline|date:"d/m/Y" }}</span>
                 </li>
-                <li class="list-group-item">
+                <li class="list-group-item p-3">
                     <a href="{% url 'jobs:job-detail' application.job_post.pk %}"
-                       class="btn btn-sm btn-outline-secondary w-100">
+                       class="btn btn-sm btn-outline-primary w-100">
                         <i class="bi bi-eye me-1"></i>Xem tin tuyển dụng
                     </a>
                 </li>

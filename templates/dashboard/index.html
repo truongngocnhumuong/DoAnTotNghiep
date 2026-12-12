@@ -4,98 +4,91 @@
 {% block title %}Bảng thống kê — Hệ thống tuyển dụng{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">
-        <i class="bi bi-bar-chart-line me-2 text-primary"></i>Bảng thống kê tuyển dụng
-    </h1>
-    <span class="text-muted small">
-        <i class="bi bi-clock-history me-1"></i>Cập nhật: {{ updated_at|date:"d/m/Y" }}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+        <div class="cl-page-kicker">Hoạt động tuyển dụng</div>
+        <h1 class="h3 fw-bold mb-0">
+            <i class="bi bi-bar-chart-line me-2 text-primary"></i>Bảng thống kê tuyển dụng
+        </h1>
+    </div>
+    <span class="cl-pill-tag">
+        <i class="bi bi-calendar3"></i>Cập nhật: {{ updated_at|date:"d/m/Y" }}
     </span>
 </div>
 
-{# ════════════ HÀNG 1: Thẻ tổng quan ════════════ #}
+{# ════════════ HÀNG 1: Thẻ tổng quan (KPI left + Icon right like image 4) ════════════ #}
 <div class="row g-3 mb-4">
 
-    {# Tổng người dùng #}
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="rounded-3 bg-secondary bg-opacity-10 p-3">
-                    <i class="bi bi-people-fill fs-4 text-secondary"></i>
-                </div>
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="text-muted small">Tổng người dùng</div>
+                    <div class="text-muted small mb-1">Tổng người dùng</div>
                     <div class="fs-3 fw-bold">{{ total_users }}</div>
-                    <div class="text-danger small">
-                        <i class="bi bi-lock-fill me-1" style="font-size:.6rem"></i>
-                        {{ locked_users }} bị khóa
+                    <div class="text-danger small mt-1">
+                        <i class="bi bi-lock-fill me-1" style="font-size:.65rem"></i>{{ locked_users }} bị khóa
                     </div>
+                </div>
+                <div class="cl-icon-box bg-secondary-subtle text-secondary">
+                    <i class="bi bi-people-fill fs-5"></i>
                 </div>
             </div>
         </div>
     </div>
 
-    {# Tổng tin tuyển dụng #}
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="rounded-3 bg-primary bg-opacity-10 p-3">
-                    <i class="bi bi-briefcase-fill fs-4 text-primary"></i>
-                </div>
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="text-muted small">Tổng tin tuyển dụng</div>
+                    <div class="text-muted small mb-1">Tin tuyển dụng</div>
                     <div class="fs-3 fw-bold">{{ total_jobs }}</div>
-                    <div class="text-success small">
-                        <i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>
-                        {{ open_jobs }} đang mở
+                    <div class="text-success small mt-1">
+                        <i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>{{ open_jobs }} đang mở
                     </div>
                 </div>
+                <div class="cl-icon-box">
+                    <i class="bi bi-briefcase-fill fs-5"></i>
+                </div>
             </div>
         </div>
     </div>
 
-    {# Tổng hồ sơ #}
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="rounded-3 bg-info bg-opacity-10 p-3">
-                    <i class="bi bi-file-person-fill fs-4 text-info"></i>
-                </div>
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="text-muted small">Tổng hồ sơ ứng tuyển</div>
+                    <div class="text-muted small mb-1">Tổng hồ sơ</div>
                     <div class="fs-3 fw-bold">{{ total_applications }}</div>
-                    <div class="text-muted small">từ tất cả các tin</div>
+                    <div class="text-muted small mt-1">từ tất cả các tin</div>
+                </div>
+                <div class="cl-icon-box bg-info-subtle text-info">
+                    <i class="bi bi-file-person-fill fs-5"></i>
                 </div>
             </div>
         </div>
     </div>
 
-    {# Tài khoản bị khóa #}
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="rounded-3 bg-danger bg-opacity-10 p-3">
-                    <i class="bi bi-lock-fill fs-4 text-danger"></i>
-                </div>
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="text-muted small">Tài khoản bị khóa</div>
+                    <div class="text-muted small mb-1">Tài khoản bị khóa</div>
                     <div class="fs-3 fw-bold text-danger">{{ locked_users }}</div>
-                    <div class="text-muted small">không đăng nhập được</div>
+                    <div class="text-muted small mt-1">không đăng nhập được</div>
+                </div>
+                <div class="cl-icon-box bg-danger-subtle text-danger">
+                    <i class="bi bi-lock-fill fs-5"></i>
                 </div>
             </div>
         </div>
     </div>
 
-    {# Tỷ lệ OFFERED #}
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="rounded-3 bg-success bg-opacity-10 p-3">
-                    <i class="bi bi-award-fill fs-4 text-success"></i>
-                </div>
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="text-muted small">
-                        Tỷ lệ đề nghị nhận việc
+                    <div class="text-muted small mb-1">
+                        Tỷ lệ đề nghị
                         <i class="bi bi-info-circle ms-1 text-muted"
                            title="Tỷ lệ OFFERED = số hồ sơ được đề nghị nhận việc / tổng số hồ sơ (không tính hồ sơ đã rút) × 100%."
                            data-bs-toggle="tooltip"
@@ -103,32 +96,34 @@
                     </div>
                     {% if offered_rate is not None %}
                         <div class="fs-3 fw-bold text-success">{{ offered_rate }}%</div>
-                        <div class="text-muted small">{{ offered_count }} / {{ offered_base }} hồ sơ</div>
+                        <div class="text-muted small mt-1">{{ offered_count }} / {{ offered_base }} hồ sơ</div>
                     {% else %}
-                        <div class="fs-4 fw-bold text-muted">chưa có dữ liệu</div>
-                        <div class="text-muted small">chưa có hồ sơ ứng tuyển</div>
+                        <div class="fs-5 fw-bold text-muted">chưa có dữ liệu</div>
+                        <div class="text-muted small mt-1">chưa có hồ sơ</div>
                     {% endif %}
+                </div>
+                <div class="cl-icon-box bg-success-subtle text-success">
+                    <i class="bi bi-award-fill fs-5"></i>
                 </div>
             </div>
         </div>
     </div>
 
-    {# Điểm phù hợp trung bình #}
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="rounded-3 bg-warning bg-opacity-10 p-3">
-                    <i class="bi bi-star-fill fs-4 text-warning"></i>
-                </div>
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="text-muted small">Điểm phù hợp TB (CV-JD)</div>
+                    <div class="text-muted small mb-1">Điểm phù hợp TB</div>
                     {% if avg_score is not None %}
                         <div class="fs-3 fw-bold text-warning">{{ avg_score }}</div>
-                        <div class="text-muted small">chỉ hồ sơ đã chấm</div>
+                        <div class="text-muted small mt-1">chỉ hồ sơ đã chấm</div>
                     {% else %}
                         <div class="fs-3 fw-bold text-muted">—</div>
-                        <div class="text-muted small">chưa có hồ sơ chấm</div>
+                        <div class="text-muted small mt-1">chưa có hồ sơ chấm</div>
                     {% endif %}
+                </div>
+                <div class="cl-icon-box bg-warning-subtle text-warning">
+                    <i class="bi bi-star-fill fs-5"></i>
                 </div>
             </div>
         </div>
@@ -137,26 +132,20 @@
 </div>
 
 {# ════════════ HÀNG 2: Thống kê chi tiết trạng thái ════════════ #}
-<div class="row g-3 mb-4">
-    <div class="col-12">
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white fw-semibold">
-                <i class="bi bi-layers me-2 text-secondary"></i>Hồ sơ theo trạng thái
-            </div>
-            <div class="card-body">
-                <div class="row g-2 text-center">
-                    {% for row in status_rows %}
-                    <div class="col">
-                        <div class="p-2 rounded-3 bg-{{ row.css }} bg-opacity-10">
-                            <div class="fs-4 fw-bold text-{{ row.css }}">
-                                {{ row.count }}
-                            </div>
-                            <div class="small text-muted">{{ row.label }}</div>
-                        </div>
-                    </div>
-                    {% endfor %}
+<div class="card mb-4">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-layers me-2 text-primary"></i>Hồ sơ theo trạng thái
+    </div>
+    <div class="card-body">
+        <div class="row g-2 text-center">
+            {% for row in status_rows %}
+            <div class="col">
+                <div class="p-3 rounded-3 bg-{{ row.css }} bg-opacity-10">
+                    <div class="fs-4 fw-bold text-{{ row.css }}">{{ row.count }}</div>
+                    <div class="small text-muted">{{ row.label }}</div>
                 </div>
             </div>
+            {% endfor %}
         </div>
     </div>
 </div>
@@ -164,11 +153,10 @@
 {# ════════════ HÀNG 2b: Người dùng & số đơn theo ngày ════════════ #}
 <div class="row g-4 mb-4">
 
-    {# Vành khuyên — Phân loại người dùng theo vai trò #}
     <div class="col-lg-5">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white fw-semibold">
-                <i class="bi bi-people me-2 text-secondary"></i>Phân loại người dùng theo vai trò
+        <div class="card h-100">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-people me-2 text-primary"></i>Phân loại người dùng theo vai trò
             </div>
             <div class="card-body d-flex align-items-center justify-content-center">
                 {% if has_user_data %}
@@ -183,10 +171,9 @@
         </div>
     </div>
 
-    {# Cột — Số đơn theo ngày (7 ngày qua) #}
     <div class="col-lg-7">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white fw-semibold">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">
                 <i class="bi bi-calendar-week me-2 text-success"></i>Số đơn theo ngày (7 ngày qua)
             </div>
             <div class="card-body d-flex align-items-center">
@@ -198,15 +185,13 @@
 </div>
 
 {# ════════════ HÀNG 3: Thống kê theo thời gian ════════════ #}
-<div class="card shadow-sm border-0 mb-4">
-    <div class="card-header bg-white fw-semibold">
-        <i class="bi bi-graph-up-arrow me-2 text-success"></i>Thống kê theo thời gian
+<div class="card mb-4">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-graph-up-arrow me-2 text-primary"></i>Thống kê theo thời gian
     </div>
-    <div class="card-body">
+    <div class="card-body p-4">
 
-        {# ── Form chọn kỳ ── #}
         <form method="get" class="row g-2 align-items-end mb-4" id="periodForm">
-            {# Loại kỳ #}
             <div class="col-12 col-md-auto">
                 <label class="form-label small fw-semibold mb-1">Loại kỳ</label>
                 <div class="btn-group" role="group">
@@ -230,7 +215,6 @@
                 </div>
             </div>
 
-            {# Input tuần #}
             <div class="col-12 col-md-auto period-input" id="inputWeek"
                  style="{% if period != 'week' %}display:none{% endif %}">
                 <label class="form-label small fw-semibold mb-1">Chọn tuần</label>
@@ -240,7 +224,6 @@
                        style="min-width:160px">
             </div>
 
-            {# Input tháng #}
             <div class="col-12 col-md-auto period-input" id="inputMonth"
                  style="{% if period != 'month' %}display:none{% endif %}">
                 <label class="form-label small fw-semibold mb-1">Chọn tháng</label>
@@ -250,7 +233,6 @@
                        style="min-width:140px">
             </div>
 
-            {# Input năm #}
             <div class="col-12 col-md-auto period-input" id="inputYear"
                  style="{% if period != 'year' %}display:none{% endif %}">
                 <label class="form-label small fw-semibold mb-1">Chọn năm</label>
@@ -265,28 +247,25 @@
             </div>
 
             <div class="col-12 col-md-auto">
-                <button type="submit" class="btn btn-primary btn-sm">
+                <button type="submit" class="btn btn-brand btn-sm">
                     <i class="bi bi-search me-1"></i>Xem thống kê
                 </button>
             </div>
         </form>
 
-        {# Cảnh báo nếu kỳ không hợp lệ #}
         {% if time_error %}
         <div class="alert alert-warning py-2 small">
             <i class="bi bi-exclamation-triangle me-1"></i>{{ time_error }}
         </div>
         {% endif %}
 
-        {# Tiêu đề kỳ đang hiển thị #}
         <div class="d-flex align-items-center gap-2 mb-3">
             <span class="fw-semibold text-muted small">Đang xem:</span>
-            <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle fs-6 fw-normal px-3 py-2">
+            <span class="badge bg-success-subtle text-success border border-success-subtle fs-6 fw-normal px-3 py-2">
                 <i class="bi bi-calendar-check me-1"></i>{{ period_display }}
             </span>
         </div>
 
-        {# Thẻ tóm tắt kỳ #}
         <div class="row g-3 mb-4">
             <div class="col-6 col-md-3">
                 <div class="border rounded-3 p-3 text-center bg-light">
@@ -314,7 +293,6 @@
             </div>
         </div>
 
-        {# Biểu đồ đường #}
         <div style="position:relative; height:260px;">
             <canvas id="timeLineChart"></canvas>
         </div>
@@ -325,10 +303,9 @@
 {# ════════════ HÀNG 4: Biểu đồ Chart.js ════════════ #}
 <div class="row g-4 mb-4">
 
-    {# Pie chart — Phân bổ trạng thái hồ sơ #}
     <div class="col-lg-5">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white fw-semibold">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">
                 <i class="bi bi-pie-chart me-2 text-primary"></i>Phân bổ trạng thái hồ sơ
             </div>
             <div class="card-body d-flex align-items-center justify-content-center">
@@ -344,11 +321,10 @@
         </div>
     </div>
 
-    {# Bar chart — Top 5 tin tuyển dụng #}
     <div class="col-lg-7">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white fw-semibold">
-                <i class="bi bi-bar-chart me-2 text-info"></i>Top 5 tin tuyển dụng có nhiều hồ sơ nhất
+        <div class="card h-100">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-bar-chart me-2 text-primary"></i>Top 5 tin tuyển dụng có nhiều hồ sơ nhất
             </div>
             <div class="card-body d-flex align-items-center">
                 {% if top_jobs %}
@@ -367,19 +343,19 @@
 
 {# ════════════ HÀNG 5: Bảng top jobs chi tiết ════════════ #}
 {% if top_jobs %}
-<div class="card shadow-sm border-0 mb-4">
-    <div class="card-header bg-white fw-semibold">
-        <i class="bi bi-table me-2 text-secondary"></i>Chi tiết tin tuyển dụng nổi bật
+<div class="cl-table-card mb-4">
+    <div class="px-4 py-3 border-bottom bg-white fw-semibold">
+        <i class="bi bi-table me-2 text-primary"></i>Chi tiết tin tuyển dụng nổi bật
     </div>
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+        <table class="table table-hover align-middle">
+            <thead>
                 <tr>
                     <th>#</th>
                     <th>Tên tin tuyển dụng</th>
                     <th class="text-center">Trạng thái</th>
                     <th class="text-center">Số hồ sơ</th>
-                    <th></th>
+                    <th class="text-end">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
@@ -392,17 +368,17 @@
                     </td>
                     <td class="text-center">
                         {% if job.status == "OPEN" %}
-                            <span class="badge bg-success">Đang mở</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Đang mở</span>
                         {% elif job.status == "CLOSED" %}
-                            <span class="badge bg-secondary">Đã đóng</span>
+                            <span class="badge bg-secondary-subtle text-secondary border">Đã đóng</span>
                         {% else %}
                             <span class="badge bg-light text-dark border">Nháp</span>
                         {% endif %}
                     </td>
                     <td class="text-center fw-semibold">{{ job.app_count }}</td>
-                    <td>
+                    <td class="text-end">
                         <a href="{% url 'jobs:hr-job-detail' job.pk %}"
-                           class="btn btn-sm btn-outline-secondary">Chi tiết</a>
+                           class="btn btn-sm btn-outline-primary">Chi tiết</a>
                     </td>
                 </tr>
                 {% endfor %}
@@ -473,7 +449,7 @@ new Chart(document.getElementById("dailyBarChart"), {
         datasets: [{
             label: "Số đơn",
             data:  dailyData,
-            backgroundColor: "rgba(25,135,84,0.75)",
+            backgroundColor: "rgba(37,99,235,0.85)",
             borderRadius:    6,
         }]
     },
@@ -510,9 +486,9 @@ new Chart(document.getElementById("timeLineChart"), {
         datasets: [{
             label: "Hồ sơ nộp",
             data:  timeData,
-            borderColor:     "rgba(13,110,253,0.9)",
-            backgroundColor: "rgba(13,110,253,0.08)",
-            pointBackgroundColor: "rgba(13,110,253,1)",
+            borderColor:     "rgba(37,99,235,0.95)",
+            backgroundColor: "rgba(37,99,235,0.09)",
+            pointBackgroundColor: "rgba(37,99,235,1)",
             pointRadius: 4,
             pointHoverRadius: 6,
             fill: true,
@@ -590,7 +566,7 @@ new Chart(document.getElementById("topJobsBarChart"), {
         datasets: [{
             label: "Số hồ sơ",
             data:  topJobData,
-            backgroundColor: "rgba(13,110,253,0.75)",
+            backgroundColor: "rgba(37,99,235,0.85)",
             borderRadius:    6,
         }]
     },
@@ -634,23 +610,20 @@ document.querySelectorAll("[data-bs-toggle='tooltip']").forEach(el => {
     const pickerMap = { week: 'weekPicker', month: 'monthPicker', year: 'yearPicker' };
 
     function switchInput(val) {
-        // Ẩn tất cả
         Object.values(inputMap).forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });
-        // Hiện cái được chọn
         const show = document.getElementById(inputMap[val]);
         if (show) show.style.display = '';
 
-        // Xoá giá trị name="filter_value" của các input ẩn để không gửi lên
         Object.entries(pickerMap).forEach(([k, id]) => {
             const el = document.getElementById(id);
             if (!el) return;
             if (k === val) {
                 el.name = 'filter_value';
             } else {
-                el.name = '_fv_disabled';  // loại khỏi form submit
+                el.name = '_fv_disabled';
             }
         });
     }
@@ -659,7 +632,6 @@ document.querySelectorAll("[data-bs-toggle='tooltip']").forEach(el => {
         r.addEventListener('change', () => switchInput(r.value));
     });
 
-    // Khởi tạo lúc load
     const checked = document.querySelector('input[name="period"]:checked');
     if (checked) switchInput(checked.value);
 })();
