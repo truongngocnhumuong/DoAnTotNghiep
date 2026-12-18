@@ -59,8 +59,13 @@
         <i class="bi bi-inbox display-4 text-muted opacity-50 d-block mb-3"></i>
         <h4 class="text-muted">Chưa có việc làm gợi ý</h4>
         <p class="text-muted mb-3">
-            Hiện chưa có tin tuyển dụng nào đang mở để gợi ý cho bạn.
-            Hãy quay lại sau hoặc xem toàn bộ việc làm đang tuyển.
+            {% if has_profile %}
+                Hiện chưa có tin tuyển dụng nào khớp với định hướng trong hồ sơ của bạn.
+                Hãy cập nhật hồ sơ hoặc quay lại sau khi có tin mới.
+            {% else %}
+                Hiện chưa có tin tuyển dụng nào đang mở để gợi ý cho bạn.
+                Hãy quay lại sau hoặc xem toàn bộ việc làm đang tuyển.
+            {% endif %}
         </p>
         <a href="{% url 'jobs:job-list' %}" class="btn btn-brand">
             <i class="bi bi-grid me-1"></i>Xem tất cả việc làm

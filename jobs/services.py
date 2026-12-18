@@ -105,8 +105,9 @@ def recommend_jobs(profile, applied_job_ids=None, limit=10):
     làm xuất hiện những tin lệch ngành/lệch địa điểm.
 
     Lấy tối đa ``limit`` tin, sắp giảm dần theo điểm (hòa thì tin mới hơn đứng trước).
-    Nếu ``profile`` là None/trống hoặc không tin nào khớp định hướng thì trả về các tin
-    mới nhất (tối đa ``limit``) và KHÔNG gắn nhãn.
+    Nếu ``profile`` là None/trống thì trả về các tin mới nhất (tối đa ``limit``) và KHÔNG
+    gắn nhãn. Nếu hồ sơ đã có định hướng nhưng **không tin nào khớp** thì trả về danh sách
+    rỗng (không đẩy ra những tin không liên quan tới hồ sơ).
 
     Trả về danh sách dict ``{"job": JobPost, "score": int, "is_match": bool}``.
     """
@@ -139,9 +140,10 @@ def recommend_jobs(profile, applied_job_ids=None, limit=10):
         if matches_direction:
             scored.append({"job": job, "score": score, "is_match": True})
 
-    # Không tin nào khớp định hướng → tin mới nhất, không nhãn.
+    # Hồ sơ đã có định hướng nhưng không tin nào khớp → không gợi ý gì
+    # (thay vì đẩy ra tin mới nhất không liên quan).
     if not scored:
-        return [{"job": job, "score": 0, "is_match": False} for job in qs[:limit]]
+        return []
 
     # Sắp giảm dần theo điểm; sort ổn định giữ thứ tự -created_at khi hòa điểm.
     scored.sort(key=lambda item: item["score"], reverse=True)

@@ -324,6 +324,8 @@ class RecommendJobsTests(JobServiceTestBase):
 
     def test_excludes_applied_jobs(self):
         job = self._make_job(status=JobPost.Status.OPEN, category=self.category)
+        # Tin lệch định hướng, còn mở — KHÔNG được đẩy ra thay thế tin đã nộp.
+        self._make_job(status=JobPost.Status.OPEN, title="Ke toan tong hop")
         profile = CandidateProfile.objects.create(
             user=self.candidate, preferred_category=self.category
         )
@@ -338,8 +340,9 @@ class RecommendJobsTests(JobServiceTestBase):
         self.assertEqual(results[0]["score"], 0)
         self.assertFalse(results[0]["is_match"])
 
-    def test_no_match_returns_latest_without_label(self):
-        job = self._make_job(status=JobPost.Status.OPEN)
+    def test_no_match_with_direction_returns_empty(self):
+        """Hồ sơ đã có định hướng nhưng không tin nào khớp → không gợi ý tin nào."""
+        self._make_job(status=JobPost.Status.OPEN)
         profile = CandidateProfile.objects.create(
             user=self.candidate,
             preferred_category=JobCategory.objects.create(
@@ -347,8 +350,7 @@ class RecommendJobsTests(JobServiceTestBase):
             ),
         )
         results = recommend_jobs(profile)
-        self.assertEqual([item["job"].pk for item in results], [job.pk])
-        self.assertEqual(results[0]["score"], 0)
+        self.assertEqual(results, [])
 
     def test_results_sorted_by_score_descending(self):
         # low chỉ khớp địa điểm (+2); high khớp đủ danh mục/địa điểm/kỹ năng (+6).

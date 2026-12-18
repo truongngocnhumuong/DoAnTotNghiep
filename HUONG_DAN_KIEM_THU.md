@@ -120,6 +120,16 @@ trạng thái (Nháp/Đang tuyển/Đã đóng, có tin bị Admin đóng, tin s
 > **Kiểm tra phạm vi dữ liệu:** đăng nhập `hr2@demo.com` rồi mở URL hồ sơ/tin của
 > TechVina → phải nhận **404**.
 
+> **Quy tắc điểm và xếp hạng (khi điểm bằng 0):**
+> - **Điểm `0.000`**: CV **đã chấm được** nhưng không chia sẻ từ khóa nào với JD →
+>   vẫn **có hạng** (đứng cuối nhóm chấm được). Ví dụ: candidate3 (CV Data Engineer)
+>   nộp tin *Mobile Developer* → 0.000 điểm, hạng #2.
+> - **Bỏ trống điểm (“—”)**: hồ sơ **không thể chấm** (CV lỗi trích xuất, văn bản
+>   quá ngắn, JD chưa đủ dài, hoặc đã rút) → **không có hạng**. Ví dụ: candidate3
+>   (CV gần như rỗng) nộp tin *Data Engineer* → trống điểm.
+> - Hạng chỉ xét trong nhóm hồ sơ `SCORED`; hồ sơ `REJECTED` vẫn được xếp hạng
+>   (chỉ loại `WITHDRAWN`).
+
 ### 4.3 Thống kê
 
 | # | Thao tác | URL | Kết quả mong đợi |
@@ -152,7 +162,7 @@ trạng thái (Nháp/Đang tuyển/Đã đóng, có tin bị Admin đóng, tin s
 | # | Thao tác | URL | Kết quả mong đợi |
 |---|----------|-----|------------------|
 | C10 | Trang chủ / danh sách việc làm | `/`, `/viec-lam/` | Chỉ thấy tin OPEN + còn hạn + chưa bị Admin đóng |
-| C11 | Việc làm gợi ý | `/viec-lam/goi-y/` | Tin theo sở thích, có nhãn "Phù hợp sở thích", loại tin đã nộp |
+| C11 | Việc làm gợi ý | `/viec-lam/goi-y/` | Tin theo sở thích, có nhãn "Phù hợp sở thích", loại tin đã nộp; nếu hồ sơ đã có định hướng mà không tin nào khớp → hiện "Chưa có việc làm gợi ý" (không đẩy ra tin không liên quan) |
 | C12 | Chi tiết tin | `/viec-lam/<id>/` | Nút "Nộp hồ sơ" (chỉ với Ứng viên) |
 | C13 | Nộp hồ sơ | `/applications/nop-ho-so/<job_id>/` | Chọn CV; tạo hồ sơ APPLIED; thông báo HR |
 | C14 | Nộp trùng cùng tin | Nộp lại cùng tin | Bị chặn |
@@ -189,7 +199,7 @@ python manage.py test
 # Chạy riêng một app
 python manage.py test accounts jobs
 
-# Kết quả mong đợi: Ran 125 tests - OK
+# Kết quả mong đợi: Ran 131 tests - OK
 ```
 
 ---

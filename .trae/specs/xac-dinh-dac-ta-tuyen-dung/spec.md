@@ -579,7 +579,7 @@ Dùng `authenticate` + `login`; `is_active = False` bị từ chối với thôn
      + 2·[profile.desired_position khác rỗng và nằm trong job.title (không phân biệt hoa thường)]
      + min(5, số kỹ năng trong profile.skills xuất hiện trong job.title + job.requirements)
 ```
-Kỹ năng: tách `skills` theo dấu phẩy, bỏ phần tử rỗng, so khớp chuỗi con không phân biệt hoa thường. Địa điểm ưu tiên: tách `preferred_location` theo dấu phẩy, mỗi địa điểm so khớp chuỗi con với `job.location`. Chỉ gợi ý tin khớp ít nhất một **tín hiệu định hướng** (danh mục, địa điểm hoặc vị trí mong muốn); hình thức làm việc và kỹ năng chỉ cộng điểm, không đủ để một tin lệch ngành/lệch địa điểm lọt vào danh sách. Gắn nhãn “Phù hợp sở thích” khi khớp danh mục, địa điểm hoặc vị trí mong muốn. Lấy tối đa 10 tin, sắp giảm dần (hòa thì tin mới hơn). Nếu hồ sơ trống hoặc không tin nào khớp định hướng thì hiển thị tin mới nhất, không gắn nhãn.
+Kỹ năng: tách `skills` theo dấu phẩy, bỏ phần tử rỗng, so khớp chuỗi con không phân biệt hoa thường. Địa điểm ưu tiên: tách `preferred_location` theo dấu phẩy, mỗi địa điểm so khớp chuỗi con với `job.location`. Chỉ gợi ý tin khớp ít nhất một **tín hiệu định hướng** (danh mục, địa điểm hoặc vị trí mong muốn); hình thức làm việc và kỹ năng chỉ cộng điểm, không đủ để một tin lệch ngành/lệch địa điểm lọt vào danh sách. Gắn nhãn “Phù hợp sở thích” khi khớp danh mục, địa điểm hoặc vị trí mong muốn. Lấy tối đa 10 tin, sắp giảm dần (hòa thì tin mới hơn). Nếu hồ sơ trống thì hiển thị tin mới nhất, không gắn nhãn. Nếu hồ sơ đã có định hướng nhưng **không tin nào khớp định hướng** thì danh sách gợi ý để trống (hiển thị “Chưa có việc làm phù hợp với hồ sơ”), KHÔNG đẩy ra tin mới nhất không liên quan.
 
 ### 6.7 Nộp hồ sơ
 1. Ứng viên mở tin còn mở và chọn một CV của mình (mặc định là CV mặc định). Ứng viên chưa có CV thì được dẫn tới trang quản lý CV.
@@ -619,6 +619,11 @@ Corpus = 1 tài liệu JD + toàn bộ CV hợp lệ (`extraction_status = OK`, 
 
 ### Bước 6: Xếp hạng
 Chỉ xếp hạng `Application` của cùng tin có `scoring_status = SCORED` và không `WITHDRAWN`. Sắp giảm dần theo điểm; bằng nhau ưu tiên `applied_at` sớm hơn rồi `id` nhỏ hơn. `ranking_position` bắt đầu từ 1; hồ sơ chưa chấm/lỗi/đã rút để NULL.
+
+**Làm rõ quy tắc khi điểm bằng 0** (phân biệt với "bỏ trống điểm"):
+- **Điểm `0.000` là kết quả hợp lệ**: CV đã chấm được (`SCORED`) nhưng không chia sẻ từ khóa nào với JD → vẫn được xếp hạng trong nhóm chấm được (chỉ đứng cuối nhóm).
+- **Bỏ trống điểm (“—”)**: hồ sơ `EXTRACTION_FAILED`, `INSUFFICIENT_TEXT`, `SCORING_FAILED`, `PENDING` hoặc `WITHDRAWN` → `similarity_score` và `ranking_position` = NULL, KHÔNG gán 0.
+- Vì vậy một hồ sơ `0.000` điểm vẫn có số hạng, còn hồ sơ lỗi thì không — hai trường hợp mang nghĩa khác nhau ("đã so khớp, không khớp" so với "không thể chấm"), không mâu thuẫn.
 
 ### Bước 7: Tính lại
 MUST tính lại điểm và thứ hạng toàn bộ hồ sơ của một tin (hàm `rescore_job(job_post)` trong `applications/services.py`, chạy trong `transaction.atomic()`) khi: có hồ sơ mới nộp; có hồ sơ bị rút; nội dung JD dùng để chấm thay đổi. Nút “Chấm lại” thủ công của HR là tùy chọn.
