@@ -40,15 +40,15 @@ python manage.py runserver
 | Quản trị viên (Admin) | admin@demo.com | Admin@1234 | Vào được `/admin/` |
 | Nhà tuyển dụng (HR) | hr@demo.com | Hr@1234 | Công ty **TechVina** |
 | Nhà tuyển dụng (HR) | hr2@demo.com | Hr2@1234 | Công ty **DigitalWave** |
-| Ứng viên 1 | candidate1@demo.com | Cand@1234 | Có 2 CV, có hồ sơ OFFERED |
+| Ứng viên 1 | candidate1@demo.com | Cand@1234 | Có 2 CV, có hồ sơ OFFERED và HIRED |
 | Ứng viên 2 | candidate2@demo.com | Cand@1234 | Có hồ sơ phỏng vấn |
 | Ứng viên 3 | candidate3@demo.com | Cand@1234 | Có hồ sơ WITHDRAWN |
 | Tài khoản bị khoá | locked@demo.com | Locked@1234 | Không đăng nhập được |
 
 **Dữ liệu mẫu kèm theo:** 2 công ty, 10 danh mục nghề IT, 9 tin tuyển dụng ở nhiều
 trạng thái (Nháp/Đang tuyển/Đã đóng, có tin bị Admin đóng, tin sắp hết hạn, tin
-“Thỏa thuận” lương), CV mẫu (PDF/DOCX và một CV gần như rỗng), 10 hồ sơ ứng tuyển
-đủ **6 trạng thái**, 3 lịch phỏng vấn, ghi chú đánh giá, thông báo và nhật ký thao tác.
+“Thỏa thuận” lương), CV mẫu (PDF/DOCX và một CV gần như rỗng), 11 hồ sơ ứng tuyển
+đủ **7 trạng thái**, 3 lịch phỏng vấn, ghi chú đánh giá, thông báo và nhật ký thao tác.
 
 ---
 
@@ -104,7 +104,7 @@ trạng thái (Nháp/Đang tuyển/Đã đóng, có tin bị Admin đóng, tin s
 | H3 | Tạo tin mới | `/quan-ly/tin-tuyen-dung/tao/` | Nút "Lưu nháp" / "Đăng tin" |
 | H4 | Sửa tin | `/quan-ly/tin-tuyen-dung/<id>/sua/` | Đổi JD → tự chấm lại điểm CV |
 | H5 | Đăng / Đóng / Mở lại tin | `/quan-ly/tin-tuyen-dung/<id>/dang|dong|mo-lai/` | Chuyển trạng thái hợp lệ, ghi nhật ký |
-| H6 | Chi tiết tin | `/quan-ly/tin-tuyen-dung/<id>/` | Số hồ sơ (không tính WITHDRAWN), chỉ tiêu, `OFFERED/headcount`, ngày còn lại, cảnh báo sắp hết hạn/đủ chỉ tiêu |
+| H6 | Chi tiết tin | `/quan-ly/tin-tuyen-dung/<id>/` | Số hồ sơ (không tính WITHDRAWN), chỉ tiêu, số đã offer (OFFERED+HIRED)/headcount, ngày còn lại, cảnh báo sắp hết hạn/đủ chỉ tiêu |
 
 ### 4.2 Hồ sơ & Kanban
 
@@ -112,7 +112,7 @@ trạng thái (Nháp/Đang tuyển/Đã đóng, có tin bị Admin đóng, tin s
 |---|----------|-----|------------------|
 | H7 | Danh sách hồ sơ toàn công ty | `/applications/` | Có lọc; chỉ hồ sơ thuộc TechVina |
 | H8 | Chi tiết hồ sơ | `/applications/<id>/` | Điểm CV, lịch sử trạng thái, lịch phỏng vấn, ghi chú |
-| H9 | Kanban theo tin | `/applications/kanban/<job_id>/` | Cột theo trạng thái, kéo-thả đổi trạng thái |
+| H9 | Kanban theo tin | `/applications/kanban/<job_id>/` | 6 cột theo trạng thái (kể cả "Đã nhận việc"), kéo-thả đổi trạng thái; cột "Từ chối" và "Đã nhận việc" không kéo ra được |
 | H10 | Khôi phục hồ sơ bị từ chối | `/applications/<id>/khoi-phuc/` | Chuyển REJECTED → REVIEWING |
 | H11 | Ghi chú đánh giá | `/applications/<id>/ghi-chu/` | Có kết quả và tuỳ chọn hiển thị cho ứng viên |
 | H12 | Đặt lịch phỏng vấn | `/applications/<id>/lich-phong-van/` | Từ REVIEWING tự chuyển INTERVIEW |
@@ -125,7 +125,7 @@ trạng thái (Nháp/Đang tuyển/Đã đóng, có tin bị Admin đóng, tin s
 | # | Thao tác | URL | Kết quả mong đợi |
 |---|----------|-----|------------------|
 | H13 | Dashboard HR | `/dashboard/` | Chỉ số công ty mình: phân bố trạng thái, hồ sơ theo tin |
-| H14 | Bảng hiệu quả theo tin | `/dashboard/` | Số hồ sơ, phễu, `OFFERED/headcount`, điểm trung bình `SCORED`, cảnh báo hạn |
+| H14 | Bảng hiệu quả theo tin | `/dashboard/` | Số hồ sơ, phễu (kể cả HIRED), đã offer/headcount, điểm trung bình `SCORED`, cảnh báo hạn |
 
 ---
 

@@ -163,7 +163,15 @@ class ApplicationModelTests(ApplicationTestBase):
     def test_status_choices_match_spec(self):
         self.assertEqual(
             [choice[0] for choice in Application.Status.choices],
-            ["APPLIED", "REVIEWING", "INTERVIEW", "OFFERED", "REJECTED", "WITHDRAWN"],
+            [
+                "APPLIED",
+                "REVIEWING",
+                "INTERVIEW",
+                "OFFERED",
+                "HIRED",
+                "REJECTED",
+                "WITHDRAWN",
+            ],
         )
 
     def test_scoring_status_choices_match_spec(self):
@@ -822,3 +830,64 @@ class AdminApplicationReadOnlyTests(ApplicationTestBase):
         self.assertEqual(response.status_code, 403)
         self.application.refresh_from_db()
         self.assertEqual(self.application.current_status, Application.Status.APPLIED)
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Chuyển trạng thái hồ sơ (VALID_TRANSITIONS)
+# ════════════════════════════════════════════════════════════════════════════
+
+class StatusTransitionTests(ApplicationTestBase):
+    """Kiểm tra nghiệp vụ chuyển trạng thái, đặc biệt là OFFERED → HIRED."""
+
+    def _update_status(self, new_status, note=""):
+        return self.client.post(
+            reverse("applications:update-status"),
+            data=json.dumps(
+                {
+                    "application_id": self.application.pk,
+                    "new_status": new_status,
+                    "note": note,
+                }
+            ),
+            content_type="application/json",
+        )
+
+    def _set_status(self, status):
+        Application.objects.filter(pk=self.application.pk).update(current_status=status)
+
+    def test_hr_can_move_offered_to_hired(self):
+        """OFFERED → HIRED: ứng viên đồng ý nhận việc."""
+        self._set_status(Application.Status.OFFERED)
+        self.client.force_login(self.hr)
+        response = self._update_status(Application.Status.HIRED)
+        self.assertEqual(response.status_code, 200)
+
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.current_status, Application.Status.HIRED)
+        self.assertTrue(
+            ApplicationStatusHistory.objects.filter(
+                application=self.application,
+                from_status=Application.Status.OFFERED,
+                to_status=Application.Status.HIRED,
+            ).exists()
+        )
+
+    def test_hr_can_move_offered_to_rejected(self):
+        """OFFERED → REJECTED: ứng viên từ chối Offer."""
+        self._set_status(Application.Status.OFFERED)
+        self.client.force_login(self.hr)
+        response = self._update_status(Application.Status.REJECTED)
+        self.assertEqual(response.status_code, 200)
+
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.current_status, Application.Status.REJECTED)
+
+    def test_hired_is_terminal(self):
+        """HIRED là trạng thái kết thúc — không thể chuyển sang trạng thái khác."""
+        self._set_status(Application.Status.HIRED)
+        self.client.force_login(self.hr)
+        response = self._update_status(Application.Status.REVIEWING)
+        self.assertEqual(response.status_code, 400)
+
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.current_status, Application.Status.HIRED)

@@ -36,7 +36,7 @@
         </h1>
         <small class="text-muted">
             Tổng <strong>{{ total }}</strong> hồ sơ · Kéo thả để chuyển trạng thái
-            · <span class="text-danger">Cột "Từ chối" không cho kéo ra</span>
+            · <span class="text-danger">Cột "Từ chối" và "Đã nhận việc" là trạng thái kết thúc, không cho kéo ra</span>
         </small>
     </div>
     <a href="{% url 'jobs:hr-job-detail' job.pk %}" class="btn btn-sm btn-outline-secondary">
@@ -180,12 +180,12 @@
     // ── Khởi tạo Sortable ───────────────────────────────────────────────
     document.querySelectorAll(".kanban-list").forEach(function (list) {
         var colStatus  = list.dataset.status;
-        var isRejected = colStatus === "REJECTED";
+        var isTerminal = colStatus === "REJECTED" || colStatus === "HIRED";
 
         var sortable = Sortable.create(list, {
             group: {
                 name: "kanban",
-                pull: isRejected ? false : true,   // REJECTED: không cho kéo ra
+                pull: isTerminal ? false : true,   // REJECTED & HIRED: trạng thái kết thúc, không cho kéo ra
                 put: true,
             },
             animation: 150,

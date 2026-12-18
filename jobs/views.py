@@ -320,7 +320,9 @@ class HRJobListView(HRRequiredMixin, ListView):
                 ),
                 offered_total=Count(
                     "applications",
-                    filter=Q(applications__current_status="OFFERED"),
+                    filter=Q(
+                        applications__current_status__in=("OFFERED", "HIRED")
+                    ),
                 ),
             )
             .order_by("-created_at")
@@ -511,18 +513,23 @@ class HRJobDetailView(HRRequiredMixin, DetailView):
             offered=Count(
                 "id", filter=Q(current_status=Application.Status.OFFERED)
             ),
+            hired=Count(
+                "id", filter=Q(current_status=Application.Status.HIRED)
+            ),
         )
         avg_score = aggregates["avg"]
         if avg_score is not None:
             avg_score = round(avg_score, 3)
-        offered_count = aggregates["offered"]
+        # Tiến độ chỉ tiêu tính cả hồ sơ đã nhận việc (HIRED).
+        offered_count = aggregates["offered"] + aggregates["hired"]
 
         context["avg_score"] = avg_score
         context["funnel"] = {
             "APPLIED": aggregates["applied"],
             "REVIEWING": aggregates["reviewing"],
             "INTERVIEW": aggregates["interview"],
-            "OFFERED": offered_count,
+            "OFFERED": aggregates["offered"],
+            "HIRED": aggregates["hired"],
         }
         context["offered_count"] = offered_count
         context["headcount"] = job.headcount

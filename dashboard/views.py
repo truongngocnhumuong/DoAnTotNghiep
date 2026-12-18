@@ -188,6 +188,10 @@ def _hr_job_performance_rows(company):
                 "applications",
                 filter=Q(applications__current_status=Application.Status.OFFERED),
             ),
+            funnel_hired=Count(
+                "applications",
+                filter=Q(applications__current_status=Application.Status.HIRED),
+            ),
             avg_score=Avg(
                 "applications__similarity_score",
                 filter=Q(
@@ -204,7 +208,7 @@ def _hr_job_performance_rows(company):
         avg = job.avg_score
         if avg is not None:
             avg = round(avg, 3)
-        offered = job.funnel_offered
+        offered = job.funnel_offered + job.funnel_hired
         rows.append({
             "job": job,
             "application_count": job.application_count,
@@ -213,6 +217,7 @@ def _hr_job_performance_rows(company):
                 "REVIEWING": job.funnel_reviewing,
                 "INTERVIEW": job.funnel_interview,
                 "OFFERED": job.funnel_offered,
+                "HIRED": job.funnel_hired,
             },
             "offered": offered,
             "headcount": job.headcount,
@@ -342,7 +347,10 @@ class DashboardView(StaffRequiredMixin, TemplateView):
         }
 
         # ── 18.3 Tỷ lệ OFFERED — không tính WITHDRAWN, xử lý trạng thái rỗng
-        offered_count = status_counts.get(Application.Status.OFFERED, 0)
+        # Cả hồ sơ đang đề nghị (OFFERED) và đã nhận việc (HIRED) đều tính là đã có offer.
+        offered_count = status_counts.get(Application.Status.OFFERED, 0) + status_counts.get(
+            Application.Status.HIRED, 0
+        )
         offered_base  = total_applications - status_counts.get(Application.Status.WITHDRAWN, 0)
         offered_rate  = (
             round(offered_count / offered_base * 100, 1) if offered_base > 0 else None
@@ -369,7 +377,8 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             Application.Status.APPLIED:   "#6c757d",
             Application.Status.REVIEWING: "#0dcaf0",
             Application.Status.INTERVIEW: "#0d6efd",
-            Application.Status.OFFERED:   "#198754",
+            Application.Status.OFFERED:   "#ffc107",
+            Application.Status.HIRED:     "#198754",
             Application.Status.REJECTED:  "#dc3545",
             Application.Status.WITHDRAWN: "#adb5bd",
         }
@@ -377,7 +386,8 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             Application.Status.APPLIED:   "secondary",
             Application.Status.REVIEWING: "info",
             Application.Status.INTERVIEW: "primary",
-            Application.Status.OFFERED:   "success",
+            Application.Status.OFFERED:   "warning",
+            Application.Status.HIRED:     "success",
             Application.Status.REJECTED:  "danger",
             Application.Status.WITHDRAWN: "secondary",
         }
@@ -473,7 +483,10 @@ class DashboardView(StaffRequiredMixin, TemplateView):
         }
 
         # Tỷ lệ OFFERED — tránh chia cho 0.
-        offered_count = status_counts.get(Application.Status.OFFERED, 0)
+        # Cả hồ sơ đang đề nghị (OFFERED) và đã nhận việc (HIRED) đều tính là đã có offer.
+        offered_count = status_counts.get(Application.Status.OFFERED, 0) + status_counts.get(
+            Application.Status.HIRED, 0
+        )
         offered_rate = (
             round(offered_count / total_applications * 100, 1)
             if total_applications > 0
@@ -494,7 +507,8 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             Application.Status.APPLIED:   "#6c757d",
             Application.Status.REVIEWING: "#0dcaf0",
             Application.Status.INTERVIEW: "#0d6efd",
-            Application.Status.OFFERED:   "#198754",
+            Application.Status.OFFERED:   "#ffc107",
+            Application.Status.HIRED:     "#198754",
             Application.Status.REJECTED:  "#dc3545",
             Application.Status.WITHDRAWN: "#adb5bd",
         }
@@ -502,7 +516,8 @@ class DashboardView(StaffRequiredMixin, TemplateView):
             Application.Status.APPLIED:   "secondary",
             Application.Status.REVIEWING: "info",
             Application.Status.INTERVIEW: "primary",
-            Application.Status.OFFERED:   "success",
+            Application.Status.OFFERED:   "warning",
+            Application.Status.HIRED:     "success",
             Application.Status.REJECTED:  "danger",
             Application.Status.WITHDRAWN: "secondary",
         }

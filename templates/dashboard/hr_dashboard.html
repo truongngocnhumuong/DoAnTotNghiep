@@ -64,7 +64,7 @@
                     <div class="text-muted small mb-1">
                         Tỷ lệ đề nghị nhận việc
                         <i class="bi bi-info-circle ms-1 text-muted"
-                           title="Tỷ lệ OFFERED = số hồ sơ được đề nghị nhận việc / tổng số hồ sơ (không tính hồ sơ đã rút) × 100%. Phản ánh hiệu quả tuyển dụng tổng thể."
+                           title="Tỷ lệ đề nghị nhận việc = số hồ sơ đã tới bước đề nghị nhận việc (OFFERED hoặc HIRED) / tổng số hồ sơ (không tính hồ sơ đã rút) × 100%. Phản ánh hiệu quả tuyển dụng tổng thể."
                            data-bs-toggle="tooltip"
                            data-bs-placement="top"></i>
                     </div>
@@ -177,8 +177,8 @@
                 <tr>
                     <th>Tin tuyển dụng</th>
                     <th class="text-center">Hồ sơ</th>
-                    <th class="text-center">Phễu APPLIED → REVIEWING → INTERVIEW → OFFERED</th>
-                    <th class="text-center">OFFERED / Chỉ tiêu</th>
+                    <th class="text-center">Phễu APPLIED → REVIEWING → INTERVIEW → OFFERED → HIRED</th>
+                    <th class="text-center">Đã offer / Chỉ tiêu</th>
                     <th class="text-center">Điểm TB</th>
                     <th class="text-center">Hạn nộp</th>
                     <th class="text-center">Cảnh báo</th>
@@ -201,7 +201,9 @@
                         <i class="bi bi-arrow-right text-muted mx-1"></i>
                         <span class="badge bg-primary">{{ row.funnel.INTERVIEW }}</span>
                         <i class="bi bi-arrow-right text-muted mx-1"></i>
-                        <span class="badge bg-success">{{ row.funnel.OFFERED }}</span>
+                        <span class="badge bg-warning text-dark">{{ row.funnel.OFFERED }}</span>
+                        <i class="bi bi-arrow-right text-muted mx-1"></i>
+                        <span class="badge bg-success">{{ row.funnel.HIRED }}</span>
                     </td>
                     <td class="text-center">
                         <span class="fw-semibold">{{ row.offered }}/{{ row.headcount }}</span>

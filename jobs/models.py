@@ -192,7 +192,14 @@ class JobPost(models.Model):
 
     @property
     def offered_count(self):
-        return self.applications.filter(current_status="OFFERED").count()
+        """Số hồ sơ đã tới bước đề nghị nhận việc trở lên (OFFERED hoặc HIRED).
+
+        Dùng cho tiến độ chỉ tiêu: ứng viên đã nhận việc (HIRED) vẫn được tính là
+        đã lấp một vị trí, nên tiến độ không bị tụt khi hồ sơ chuyển OFFERED → HIRED.
+        """
+        return self.applications.filter(
+            current_status__in=("OFFERED", "HIRED")
+        ).count()
 
     @property
     def is_full(self):

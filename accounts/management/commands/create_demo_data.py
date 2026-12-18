@@ -641,6 +641,9 @@ class Command(BaseCommand):
             ("qa", "candidate2_demo", "CV Frontend ReactJS", "OFFERED",
              [("APPLIED", "REVIEWING", "hr"), ("REVIEWING", "INTERVIEW", "hr"),
               ("INTERVIEW", "OFFERED", "hr")]),
+            ("qa", "candidate1_demo", "CV Backend Python", "HIRED",
+             [("APPLIED", "REVIEWING", "hr"), ("REVIEWING", "INTERVIEW", "hr"),
+              ("INTERVIEW", "OFFERED", "hr"), ("OFFERED", "HIRED", "hr")]),
             ("mobile", "candidate2_demo", "CV Frontend ReactJS", "REJECTED",
              [("APPLIED", "REVIEWING", "hr"), ("REVIEWING", "REJECTED", "hr")]),
             ("mobile", "candidate3_demo", "CV Data Engineer", "APPLIED", []),
@@ -694,6 +697,7 @@ class Command(BaseCommand):
             Application.Status.REVIEWING: "HR chuyển sang đang xem xét.",
             Application.Status.INTERVIEW: "HR mời phỏng vấn.",
             Application.Status.OFFERED: "HR gửi đề nghị nhận việc.",
+            Application.Status.HIRED: "Ứng viên đồng ý nhận việc.",
             Application.Status.REJECTED: "HR từ chối hồ sơ.",
             Application.Status.WITHDRAWN: "Ứng viên rút hồ sơ.",
         }
@@ -798,7 +802,7 @@ class Command(BaseCommand):
             candidates["candidate1_demo"], NotificationType.STATUS_CHANGED,
             "Hồ sơ của bạn đã được cập nhật",
             f'Hồ sơ cho tin "{jobs["backend"].title}" đã chuyển sang trạng thái '
-            "Trúng tuyển.",
+            "Đề nghị nhận việc.",
         )
         _make(
             candidates["candidate2_demo"], NotificationType.INTERVIEW_SCHEDULED,

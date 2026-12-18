@@ -64,6 +64,8 @@
                         <td class="small text-muted">{{ app.job_post.company.name }}</td>
                         <td>
                             {% if app.current_status == "OFFERED" %}
+                                <span class="badge bg-warning text-dark">{{ app.get_current_status_display }}</span>
+                            {% elif app.current_status == "HIRED" %}
                                 <span class="badge bg-success">{{ app.get_current_status_display }}</span>
                             {% elif app.current_status == "REJECTED" %}
                                 <span class="badge bg-danger">{{ app.get_current_status_display }}</span>

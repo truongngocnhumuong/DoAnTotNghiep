@@ -60,7 +60,8 @@
                             {% if application.current_status == 'APPLIED' %}bg-secondary
                             {% elif application.current_status == 'REVIEWING' %}bg-info text-dark
                             {% elif application.current_status == 'INTERVIEW' %}bg-primary
-                            {% elif application.current_status == 'OFFERED' %}bg-success
+                            {% elif application.current_status == 'OFFERED' %}bg-warning text-dark
+                            {% elif application.current_status == 'HIRED' %}bg-success
                             {% elif application.current_status == 'REJECTED' %}bg-danger
                             {% elif application.current_status == 'WITHDRAWN' %}bg-dark
                             {% else %}bg-light text-dark{% endif %}">
@@ -174,7 +175,8 @@
                                     {% if history.to_status == 'APPLIED' %}bg-secondary
                                     {% elif history.to_status == 'REVIEWING' %}bg-info text-dark
                                     {% elif history.to_status == 'INTERVIEW' %}bg-primary
-                                    {% elif history.to_status == 'OFFERED' %}bg-success
+                                    {% elif history.to_status == 'OFFERED' %}bg-warning text-dark
+                                    {% elif history.to_status == 'HIRED' %}bg-success
                                     {% elif history.to_status == 'REJECTED' %}bg-danger
                                     {% elif history.to_status == 'WITHDRAWN' %}bg-dark
                                     {% else %}bg-light text-dark{% endif %}">

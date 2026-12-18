@@ -10,7 +10,8 @@ class Application(models.Model):
         APPLIED = "APPLIED", "Mới ứng tuyển"
         REVIEWING = "REVIEWING", "Đang xem xét"
         INTERVIEW = "INTERVIEW", "Phỏng vấn"
-        OFFERED = "OFFERED", "Trúng tuyển"
+        OFFERED = "OFFERED", "Đề nghị nhận việc"
+        HIRED = "HIRED", "Đã nhận việc"
         REJECTED = "REJECTED", "Đã từ chối"
         WITHDRAWN = "WITHDRAWN", "Đã rút"
 

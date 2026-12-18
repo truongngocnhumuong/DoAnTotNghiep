@@ -187,7 +187,7 @@ class HRDashboardTests(MediaRootMixin, TestCase):
         self.assertEqual(row["application_count"], 3)
         self.assertEqual(
             row["funnel"],
-            {"APPLIED": 1, "REVIEWING": 0, "INTERVIEW": 1, "OFFERED": 1},
+            {"APPLIED": 1, "REVIEWING": 0, "INTERVIEW": 1, "OFFERED": 1, "HIRED": 0},
         )
         self.assertEqual(row["offered"], 1)
         self.assertEqual(row["headcount"], 2)

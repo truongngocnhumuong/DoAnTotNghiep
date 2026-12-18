@@ -70,7 +70,7 @@ Repo hiện có 4 app (`accounts`, `jobs`, `applications`, `dashboard`) với c�
 | `JobPost.created_by` nhận `ADMIN` hoặc `HR`; `JobPost` không có công ty | Chỉ `HR` tạo tin; thêm `company`, `category`, lương, cấp bậc, chỉ tiêu…; trạng thái `DRAFT/OPEN/CLOSED` giữ nguyên |
 | HR và Admin đều xem/đổi trạng thái mọi hồ sơ | HR chỉ thao tác dữ liệu **công ty mình**; Admin chỉ **xem** hồ sơ (bỏ quyền đổi trạng thái, khôi phục, ghi chú của Admin) |
 | `InterviewNote.created_by` nhận `ADMIN`/`HR` | Chỉ `HR` của công ty sở hữu tin |
-| Trạng thái hồ sơ: 5 giá trị | Thêm `WITHDRAWN` (Kanban vẫn 5 cột) |
+| Trạng thái hồ sơ: 5 giá trị | Thêm `WITHDRAWN` và `HIRED` (Kanban 6 cột, không có `WITHDRAWN`) |
 | Chỉ có form đăng ký Ứng viên; Ứng viên phải đăng nhập mới xem việc làm | Thêm form đăng ký Nhà tuyển dụng; trang việc làm công khai |
 | Chưa có hồ sơ cá nhân, nhiều CV, công ty, danh mục, lịch phỏng vấn, thông báo, nhật ký, trang tài khoản | Thêm theo mục 4, 6, 8, 9 |
 | `dashboard` chung | Tách dashboard HR (theo công ty) và Admin (toàn hệ thống) |
@@ -140,7 +140,7 @@ Hệ thống SHALL cho phép mọi người (kể cả chưa đăng nhập) tìm
 - **THEN** hệ thống hiển thị mô tả, yêu cầu, quyền lợi, địa điểm, hạn nộp, cấp bậc, kinh nghiệm, chỉ tiêu, hình thức, thông tin công ty và cảnh báo không nộp phí tuyển dụng; người không phải Ứng viên thấy nút nộp bị vô hiệu hóa kèm chú thích “Dành cho ứng viên”
 
 ### Requirement: FR-C5 Nhận gợi ý việc làm phù hợp
-Hệ thống SHALL gợi ý tối đa 10 việc làm theo công thức ở mục 6.6 dựa trên hồ sơ (danh mục, địa điểm, hình thức, kỹ năng ưu tiên); gắn nhãn “Phù hợp sở thích” khi khớp danh mục, địa điểm hoặc hình thức; không gợi ý tin đã nộp. Hồ sơ trống thì hiển thị tin mới nhất, không gắn nhãn.
+Hệ thống SHALL gợi ý tối đa 10 việc làm theo công thức ở mục 6.6 dựa trên hồ sơ (danh mục, địa điểm, hình thức, kỹ năng ưu tiên); gắn nhãn “Phù hợp sở thích” khi khớp danh mục, địa điểm hoặc vị trí mong muốn; không gợi ý tin đã nộp. Hồ sơ trống thì hiển thị tin mới nhất, không gắn nhãn.
 
 ### Requirement: FR-C6 Nộp CV và theo dõi trạng thái hồ sơ ứng tuyển
 Hệ thống SHALL cho phép Ứng viên chọn một CV của mình để nộp vào tin đang mở, theo dõi trạng thái và lịch sử trạng thái từng hồ sơ, và **rút hồ sơ** khi trạng thái là `APPLIED` hoặc `REVIEWING`.
@@ -184,7 +184,7 @@ Hệ thống SHALL cho phép HR tạo, sửa, xem chi tiết, lưu nháp, **đă
 - **THEN** Ứng viên không nộp mới được; hồ sơ đã nộp vẫn được xử lý bình thường
 
 ### Requirement: FR-H3 Theo dõi số lượng ứng viên, chỉ tiêu và thời hạn tuyển dụng
-Hệ thống SHALL hiển thị cho HR, trên danh sách tin, chi tiết tin và dashboard: số hồ sơ đã nhận (không tính `WITHDRAWN`), **chỉ tiêu** (`headcount`), số hồ sơ `OFFERED` so với chỉ tiêu (ví dụ 2/5), **hạn nộp** và số ngày còn lại; đánh dấu tin sắp hết hạn (còn ≤ 3 ngày), đã hết hạn và đã đủ chỉ tiêu. Đủ chỉ tiêu chỉ là cảnh báo, không tự đóng tin.
+Hệ thống SHALL hiển thị cho HR, trên danh sách tin, chi tiết tin và dashboard: số hồ sơ đã nhận (không tính `WITHDRAWN`), **chỉ tiêu** (`headcount`), số hồ sơ đã tới bước đề nghị nhận việc (`OFFERED` hoặc `HIRED`) so với chỉ tiêu (ví dụ 2/5), **hạn nộp** và số ngày còn lại; đánh dấu tin sắp hết hạn (còn ≤ 3 ngày), đã hết hạn và đã đủ chỉ tiêu. Đủ chỉ tiêu chỉ là cảnh báo, không tự đóng tin.
 
 ### Requirement: FR-H4 Tiếp nhận, xem CV và đánh giá hồ sơ ứng viên
 Hệ thống SHALL cho phép HR xem danh sách hồ sơ thuộc tin của **công ty mình**, lọc theo trạng thái và trạng thái chấm điểm, tìm theo tên; xem CV (qua view có kiểm tra quyền), nội dung trích xuất, điểm CV-JD, thứ hạng, hồ sơ cá nhân của Ứng viên (học vấn, kinh nghiệm, kỹ năng), lịch sử trạng thái; thêm ghi chú đánh giá (FR-H6).
@@ -194,13 +194,13 @@ Hệ thống SHALL cho phép HR xem danh sách hồ sơ thuộc tin của **côn
 - **THEN** hệ thống trả 404, không lộ dữ liệu
 
 ### Requirement: FR-H5 Quản lý các trạng thái sàng lọc, phỏng vấn và trúng tuyển
-Hệ thống SHALL cung cấp Kanban 5 cột và chuyển trạng thái có kiểm soát theo mục 8: **sàng lọc** (`APPLIED` → `REVIEWING`), **phỏng vấn** (`INTERVIEW`), **trúng tuyển** (`OFFERED`), từ chối (`REJECTED`) và khôi phục hồ sơ bị từ chối nhầm. Chỉ HR của công ty sở hữu tin được đổi trạng thái.
+Hệ thống SHALL cung cấp Kanban 6 cột và chuyển trạng thái có kiểm soát theo mục 8: **sàng lọc** (`APPLIED` → `REVIEWING`), **phỏng vấn** (`INTERVIEW`), **đề nghị nhận việc** (`OFFERED`), **đã nhận việc** (`HIRED`), từ chối (`REJECTED`) và khôi phục hồ sơ bị từ chối nhầm. Chỉ HR của công ty sở hữu tin được đổi trạng thái.
 
 ### Requirement: FR-H6 Tạo lịch phỏng vấn, ghi chú và cập nhật kết quả
-Hệ thống SHALL cho phép HR tạo lịch phỏng vấn (vòng, thời gian, thời lượng, Online/Offline, địa điểm hoặc liên kết), xử lý đề nghị đổi lịch, hủy lịch, đánh dấu hoàn thành; thêm ghi chú với kết quả đánh giá `SUITABLE`/`NOT_SUITABLE`/`CONSIDERING` và tùy chọn hiển thị cho Ứng viên; cập nhật kết quả tuyển dụng bằng cách chuyển hồ sơ sang `OFFERED` hoặc `REJECTED` (lý do ghi vào lịch sử).
+Hệ thống SHALL cho phép HR tạo lịch phỏng vấn (vòng, thời gian, thời lượng, Online/Offline, địa điểm hoặc liên kết), xử lý đề nghị đổi lịch, hủy lịch, đánh dấu hoàn thành; thêm ghi chú với kết quả đánh giá `SUITABLE`/`NOT_SUITABLE`/`CONSIDERING` và tùy chọn hiển thị cho Ứng viên; cập nhật kết quả tuyển dụng bằng cách chuyển hồ sơ sang `OFFERED`, `HIRED` hoặc `REJECTED` (lý do ghi vào lịch sử).
 
 ### Requirement: FR-H7 Xem thống kê hiệu quả tuyển dụng theo từng công việc
-Hệ thống SHALL hiển thị cho HR, theo từng tin: số hồ sơ, phân bố trạng thái (phễu `APPLIED → REVIEWING → INTERVIEW → OFFERED`), tiến độ chỉ tiêu, điểm CV-JD trung bình (chỉ `SCORED`), tỷ lệ `OFFERED`, số ngày còn lại; kèm biểu đồ so sánh giữa các tin của công ty.
+Hệ thống SHALL hiển thị cho HR, theo từng tin: số hồ sơ, phân bố trạng thái (phễu `APPLIED → REVIEWING → INTERVIEW → OFFERED → HIRED`), tiến độ chỉ tiêu, điểm CV-JD trung bình (chỉ `SCORED`), tỷ lệ đề nghị nhận việc (`OFFERED`+`HIRED`), số ngày còn lại; kèm biểu đồ so sánh giữa các tin của công ty.
 
 ### Nhóm Quản trị viên (ADMIN)
 
@@ -304,7 +304,7 @@ Các đường dẫn đã có trong mã (`/viec-lam/`, `/accounts/...`, `/applic
 | Chi tiết tin | `/quan-ly/tin-tuyen-dung/<id>/` | JD, khối hiệu quả tuyển dụng, danh sách hồ sơ kèm điểm/thứ hạng |
 | Danh sách hồ sơ | `/applications/` | Mọi hồ sơ của công ty; lọc theo tin/trạng thái/trạng thái chấm |
 | Chi tiết hồ sơ | `/applications/<id>/` | Ứng viên, CV, điểm, lịch sử, ghi chú, lịch phỏng vấn |
-| Kanban | `/applications/kanban/<job_id>/` | 5 cột kéo thả (POST `/applications/cap-nhat-trang-thai/`) |
+| Kanban | `/applications/kanban/<job_id>/` | 6 cột kéo thả (POST `/applications/cap-nhat-trang-thai/`) |
 | Khôi phục, ghi chú | `/applications/<id>/khoi-phuc/`, `/applications/<id>/ghi-chu/` | Thao tác riêng |
 | Lịch phỏng vấn | `/applications/<id>/lich-phong-van/` (tạo), `/applications/lich-phong-van/<sid>/` (xử lý đề nghị, hủy, hoàn thành) | Quản lý lịch |
 | Dashboard HR | `/dashboard/` | Thống kê theo công ty |
@@ -349,7 +349,7 @@ User 1──N Notification              User 1──N AuditLog (actor)
 | `JobPost.EmploymentType` | `FULL_TIME` Toàn thời gian, `PART_TIME` Bán thời gian, `INTERN` Thực tập, `FREELANCE` Freelance |
 | `WorkMode` | `ONSITE` Tại văn phòng, `HYBRID` Kết hợp, `REMOTE` Làm từ xa |
 | `JobPost.Level` | `INTERN` Thực tập sinh, `FRESHER` Fresher, `JUNIOR` Junior, `MIDDLE` Middle, `SENIOR` Senior, `LEAD` Trưởng nhóm |
-| `Application.Status` | `APPLIED` Mới ứng tuyển, `REVIEWING` Đang xem xét, `INTERVIEW` Phỏng vấn, `OFFERED` Trúng tuyển, `REJECTED` Đã từ chối, `WITHDRAWN` Đã rút |
+| `Application.Status` | `APPLIED` Mới ứng tuyển, `REVIEWING` Đang xem xét, `INTERVIEW` Phỏng vấn, `OFFERED` Đề nghị nhận việc, `HIRED` Đã nhận việc, `REJECTED` Đã từ chối, `WITHDRAWN` Đã rút |
 | `Application.ScoringStatus` | `PENDING` Chờ chấm, `SCORED` Đã chấm, `EXTRACTION_FAILED` Không đọc được CV, `INSUFFICIENT_TEXT` CV quá ít chữ, `SCORING_FAILED` Lỗi chấm điểm |
 | `CandidateCV.ExtractionStatus` | `PENDING`, `OK`, `EXTRACTION_FAILED`, `INSUFFICIENT_TEXT` |
 | `InterviewNote.FeedbackResult` | `SUITABLE` Phù hợp, `NOT_SUITABLE` Không phù hợp, `CONSIDERING` Đang xem xét |
@@ -443,7 +443,7 @@ Tối đa 5 CV mỗi Ứng viên (kiểm tra ở form/service). Trích xuất v�
 Thuộc tính tính toán (property/annotation):
 - `is_open_for_applications` = `status == OPEN` và `deadline >= hôm nay` và `not admin_closed` và `created_by.is_active`.
 - `applicant_count` = số `Application` có `current_status != WITHDRAWN`.
-- `offered_count` = số `Application` có `current_status == OFFERED`; `is_full` = `offered_count >= headcount`.
+- `offered_count` = số `Application` có `current_status` là `OFFERED` hoặc `HIRED` (đã tới bước đề nghị nhận việc trở lên, không tụt khi hồ sơ chuyển `OFFERED` → `HIRED`); `is_full` = `offered_count >= headcount`.
 - `days_left` = `deadline - hôm nay` (số ngày); `is_expiring` khi `0 ≤ days_left ≤ 3`.
 - `salary_display` (ví dụ “15 - 25 triệu” hoặc “Thỏa thuận”).
 
@@ -573,13 +573,13 @@ Dùng `authenticate` + `login`; `is_active = False` bị từ chối với thôn
 
 **Gợi ý (Ứng viên đăng nhập):** với mỗi tin hợp lệ mà Ứng viên chưa nộp, tính:
 ```text
-điểm = 3·[job.category == profile.preferred_category]
-     + 2·[profile.preferred_location khác rỗng và nằm trong job.location (không phân biệt hoa thường)]
+điểm = 3·[profile.preferred_category khác rỗng và job.category == profile.preferred_category]
+     + 2·[có ít nhất một địa điểm trong profile.preferred_location nằm trong job.location (không phân biệt hoa thường)]
      + 2·[job.work_mode == profile.preferred_work_mode]
      + 2·[profile.desired_position khác rỗng và nằm trong job.title (không phân biệt hoa thường)]
      + min(5, số kỹ năng trong profile.skills xuất hiện trong job.title + job.requirements)
 ```
-Kỹ năng: tách `skills` theo dấu phẩy, bỏ phần tử rỗng, so khớp chuỗi con không phân biệt hoa thường. Lấy tối đa 10 tin có điểm > 0, sắp giảm dần (hòa thì tin mới hơn). Gắn nhãn “Phù hợp sở thích” khi có khớp danh mục, địa điểm hoặc hình thức. Nếu hồ sơ trống hoặc không tin nào có điểm > 0 thì hiển thị tin mới nhất, không gắn nhãn.
+Kỹ năng: tách `skills` theo dấu phẩy, bỏ phần tử rỗng, so khớp chuỗi con không phân biệt hoa thường. Địa điểm ưu tiên: tách `preferred_location` theo dấu phẩy, mỗi địa điểm so khớp chuỗi con với `job.location`. Chỉ gợi ý tin khớp ít nhất một **tín hiệu định hướng** (danh mục, địa điểm hoặc vị trí mong muốn); hình thức làm việc và kỹ năng chỉ cộng điểm, không đủ để một tin lệch ngành/lệch địa điểm lọt vào danh sách. Gắn nhãn “Phù hợp sở thích” khi khớp danh mục, địa điểm hoặc vị trí mong muốn. Lấy tối đa 10 tin, sắp giảm dần (hòa thì tin mới hơn). Nếu hồ sơ trống hoặc không tin nào khớp định hướng thì hiển thị tin mới nhất, không gắn nhãn.
 
 ### 6.7 Nộp hồ sơ
 1. Ứng viên mở tin còn mở và chọn một CV của mình (mặc định là CV mặc định). Ứng viên chưa có CV thì được dẫn tới trang quản lý CV.
@@ -626,7 +626,7 @@ MUST tính lại điểm và thứ hạng toàn bộ hồ sơ của một tin (h
 ## 8. Trạng thái hồ sơ, Kanban, lịch phỏng vấn, ghi chú
 
 ### Mô hình trạng thái
-`APPLIED` mới ứng tuyển; `REVIEWING` HR đang xem xét (sàng lọc); `INTERVIEW` vào phỏng vấn; `OFFERED` trúng tuyển; `REJECTED` không đạt; `WITHDRAWN` Ứng viên rút hồ sơ.
+`APPLIED` mới ứng tuyển; `REVIEWING` HR đang xem xét (sàng lọc); `INTERVIEW` vào phỏng vấn; `OFFERED` đã gửi thư mời nhận việc (Offer), đang chờ ứng viên phản hồi; `HIRED` ứng viên đồng ý nhận việc (trạng thái kết thúc thành công); `REJECTED` không đạt; `WITHDRAWN` Ứng viên rút hồ sơ.
 
 ### A. Chuyển trạng thái thông thường (HR; kéo thả Kanban hoặc form)
 | Từ | Tới được phép |
@@ -634,16 +634,18 @@ MUST tính lại điểm và thứ hạng toàn bộ hồ sơ của một tin (h
 | `APPLIED` | `REVIEWING`, `REJECTED` |
 | `REVIEWING` | `APPLIED`, `INTERVIEW`, `REJECTED` |
 | `INTERVIEW` | `REVIEWING`, `OFFERED`, `REJECTED` |
-| `OFFERED` | `REJECTED` |
+| `OFFERED` | `HIRED`, `REJECTED` |
+| `HIRED` | không có |
 | `REJECTED` | không có |
 | `WITHDRAWN` | không có |
 
 - Cùng trạng thái: no-op, không ghi lịch sử. Chuyển ngoài bảng: máy chủ từ chối, giao diện hoàn thẻ về cột cũ.
 - HR chỉ thao tác hồ sơ thuộc tin của công ty mình.
 - Mỗi lần đổi, trong một giao dịch: cập nhật `current_status`, thêm đúng một `ApplicationStatusHistory` (`changed_by` = HR, `note` nếu có), tạo `Notification` `STATUS_CHANGED` cho Ứng viên, ghi `AuditLog` `APPLICATION_STATUS_CHANGED`.
-- Chuyển sang `REJECTED` hoặc `OFFERED` cho phép nhập lý do/ghi chú ngắn.
+- Chuyển sang `REJECTED`, `OFFERED` hoặc `HIRED` cho phép nhập lý do/ghi chú ngắn.
 - Chuyển sang `REJECTED` thì lịch phỏng vấn đang hoạt động tự `CANCELLED` và thông báo `INTERVIEW_CANCELLED`.
-- Khi `OFFERED` đạt `headcount`, chỉ hiển thị cảnh báo “đã đủ chỉ tiêu”, không tự đóng tin, không chặn chuyển tiếp.
+- Khi `offered_count` (số hồ sơ `OFFERED` + `HIRED`) đạt `headcount`, chỉ hiển thị cảnh báo “đã đủ chỉ tiêu”, không tự đóng tin, không chặn chuyển tiếp.
+- `HIRED` là trạng thái kết thúc thành công: không chuyển sang trạng thái khác; cột `HIRED` không cho kéo thả ra.
 
 ### B. Khôi phục `REJECTED` (thao tác riêng, có xác nhận, không kéo thả)
 Chỉ khi `current_status = REJECTED`; chỉ HR của công ty sở hữu tin; đích mặc định là `from_status` của bản ghi lịch sử vào `REJECTED` gần nhất (không suy ra được thì `REVIEWING`); ghi lịch sử với ghi chú “Khôi phục”, thông báo Ứng viên, ghi `AuditLog` `APPLICATION_RESTORED`. Endpoint này MUST NOT được Kanban dùng thay kéo thả.
@@ -652,7 +654,7 @@ Chỉ khi `current_status = REJECTED`; chỉ HR của công ty sở hữu tin; �
 Không đi qua bảng A; xử lý theo mục 6.7–6.8.
 
 ### Kanban
-5 cột (không có `WITHDRAWN`); thẻ hiển thị họ tên, vị trí, điểm hoặc nhãn “chưa chấm được”, thời gian nộp; SortableJS gọi view máy chủ trả JSON; cột `REJECTED` không nhận kéo ra; hồ sơ `WITHDRAWN` không hiện.
+6 cột (không có `WITHDRAWN`); thẻ hiển thị họ tên, vị trí, điểm hoặc nhãn “chưa chấm được”, thời gian nộp; SortableJS gọi view máy chủ trả JSON; cột `REJECTED` và `HIRED` không nhận kéo ra; hồ sơ `WITHDRAWN` không hiện.
 
 ### Lịch phỏng vấn (`applications/services.py`)
 1. **Tạo:** HR chọn hồ sơ `INTERVIEW` (hoặc `REVIEWING`: khi đó hệ thống chuyển sang `INTERVIEW` trong cùng giao dịch và ghi lịch sử) → nhập vòng, thời gian (tương lai), thời lượng, hình thức, địa điểm/liên kết → `InterviewSchedule(PROPOSED)` → thông báo `INTERVIEW_SCHEDULED`.
@@ -693,11 +695,11 @@ Giao diện: biểu tượng chuông có số chưa đọc (context processor), 
 ### Dashboard HR (chỉ dữ liệu công ty mình)
 - Thẻ: tổng tin, tin đang mở, tổng hồ sơ (không tính `WITHDRAWN`), số hồ sơ theo từng trạng thái.
 - Biểu đồ: phân bố hồ sơ theo trạng thái; số hồ sơ theo tin (so sánh giữa các tin).
-- Bảng hiệu quả theo từng tin: số hồ sơ, phễu `APPLIED → REVIEWING → INTERVIEW → OFFERED`, `OFFERED/headcount`, điểm trung bình (chỉ `SCORED`), hạn nộp và số ngày còn lại; cảnh báo sắp hết hạn (≤ 3 ngày), hết hạn, đủ chỉ tiêu.
+- Bảng hiệu quả theo từng tin: số hồ sơ, phễu `APPLIED → REVIEWING → INTERVIEW → OFFERED → HIRED`, số hồ sơ đã tới bước đề nghị nhận việc (`OFFERED`+`HIRED`)/`headcount`, điểm trung bình (chỉ `SCORED`), hạn nộp và số ngày còn lại; cảnh báo sắp hết hạn (≤ 3 ngày), hết hạn, đủ chỉ tiêu.
 - Chi tiết tin có khối “Hiệu quả tuyển dụng” cho riêng tin đó (cùng các chỉ số trên).
-- Tỷ lệ OFFERED (tùy chọn, ghi chú ý nghĩa trên giao diện):
+- Tỷ lệ đề nghị nhận việc (tùy chọn, ghi chú ý nghĩa trên giao diện):
 ```text
-tỷ lệ OFFERED = (số hồ sơ current_status = OFFERED / tổng số hồ sơ không tính WITHDRAWN) × 100%
+tỷ lệ đề nghị nhận việc = (số hồ sơ current_status ∈ {OFFERED, HIRED} / tổng số hồ sơ không tính WITHDRAWN) × 100%
 ```
 Không dùng tên cũ `PASSED`; tổng bằng 0 thì hiển thị “chưa có dữ liệu”.
 
@@ -760,7 +762,7 @@ Gọi `notify` và `audit` từ tầng `services`, không từ template hay sign
 - 2 công ty; danh mục IT (Backend, Frontend, Fullstack, Mobile, DevOps/Cloud, QA/Tester, Data/AI, UI/UX, Bảo mật, Business Analyst).
 - 8–10 tin việc làm IT: có `DRAFT`, `OPEN`, `CLOSED`, một tin bị Admin đóng, một tin sắp hết hạn, một tin không có lương, một tin làm từ xa, một tin gần đủ chỉ tiêu.
 - Ứng viên có hồ sơ cá nhân và 1–2 CV mẫu (PDF/DOCX có nội dung thật; một CV gần như rỗng để minh họa `INSUFFICIENT_TEXT`).
-- Hồ sơ ở đủ 6 trạng thái, kèm lịch sử; 2–3 lịch phỏng vấn (`PROPOSED`, `CONFIRMED`, `RESCHEDULE_REQUESTED`); vài ghi chú (có và không hiển thị cho Ứng viên); vài thông báo; vài dòng nhật ký.
+- Hồ sơ ở đủ 7 trạng thái, kèm lịch sử; 2–3 lịch phỏng vấn (`PROPOSED`, `CONFIRMED`, `RESCHEDULE_REQUESTED`); vài ghi chú (có và không hiển thị cho Ứng viên); vài thông báo; vài dòng nhật ký.
 
 ## 15. Giả định triển khai
 - Quy mô nhỏ, phục vụ demo và kiểm thử trên máy cá nhân; fit lại TF-IDF theo từng tin khi có CV mới là chấp nhận được.
@@ -792,7 +794,7 @@ Hệ thống SHALL giới hạn mọi thao tác và truy vấn của HR trong `C
 Hệ thống SHALL có hai form đăng ký công khai (Ứng viên, Nhà tuyển dụng) và SHALL NOT tạo `ADMIN` từ form công khai.
 
 ### Requirement: Luồng trạng thái tuyển dụng có kiểm soát
-Hệ thống SHALL dùng các trạng thái `APPLIED`, `REVIEWING`, `INTERVIEW`, `OFFERED`, `REJECTED`, `WITHDRAWN`, chỉ nhận chuyển hợp lệ phía máy chủ, ghi mọi thay đổi vào `ApplicationStatusHistory`, và chỉ khôi phục `REJECTED` qua thao tác riêng có xác nhận.
+Hệ thống SHALL dùng các trạng thái `APPLIED`, `REVIEWING`, `INTERVIEW`, `OFFERED`, `HIRED`, `REJECTED`, `WITHDRAWN`, chỉ nhận chuyển hợp lệ phía máy chủ, ghi mọi thay đổi vào `ApplicationStatusHistory`, và chỉ khôi phục `REJECTED` qua thao tác riêng có xác nhận. `HIRED` là trạng thái kết thúc thành công, không chuyển tiếp.
 
 ### Requirement: Chấm điểm CV-JD nhất quán theo từng tin tuyển dụng
 Hệ thống SHALL fit một `TfidfVectorizer` trên corpus gồm JD và các CV hợp lệ của cùng `JobPost`, tính Cosine Similarity trên cùng bộ biểu diễn, rồi mới xếp hạng; tính lại khi có CV mới, hồ sơ bị rút hoặc JD đổi; SHALL NOT gán điểm 0 cho hồ sơ lỗi.

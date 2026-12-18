@@ -374,6 +374,59 @@ class RecommendJobsTests(JobServiceTestBase):
         self.assertEqual([item["job"].pk for item in results], [high.pk, low.pk])
         self.assertGreater(results[0]["score"], results[-1]["score"])
 
+    def test_multiple_preferred_locations_are_matched_individually(self):
+        # "Da Nang, Quy Nhon" tách theo dấu phẩy → khớp được tin ở "Da Nang".
+        job = self._make_job(
+            status=JobPost.Status.OPEN,
+            title="Chuyen vien QA/Tester",
+            location="Da Nang",
+        )
+        profile = CandidateProfile.objects.create(
+            user=self.candidate,
+            preferred_location="Da Nang, Quy Nhon",
+        )
+        results = recommend_jobs(profile)
+        self.assertEqual([item["job"].pk for item in results], [job.pk])
+        self.assertTrue(results[0]["is_match"])
+        # Chỉ khớp địa điểm (+2).
+        self.assertEqual(results[0]["score"], 2)
+
+    def test_job_matching_only_work_mode_is_excluded(self):
+        relevant = self._make_job(status=JobPost.Status.OPEN, category=self.category)
+        mode_only = self._make_job(
+            status=JobPost.Status.OPEN,
+            title="Ke toan tong hop",
+            location="Hai Phong",
+            work_mode=WorkMode.ONSITE,
+        )
+        profile = CandidateProfile.objects.create(
+            user=self.candidate,
+            preferred_category=self.category,
+            preferred_work_mode=WorkMode.ONSITE,
+        )
+        results = recommend_jobs(profile)
+        ids = {item["job"].pk for item in results}
+        self.assertEqual(ids, {relevant.pk})
+        self.assertNotIn(mode_only.pk, ids)
+
+    def test_job_matching_only_skills_is_excluded(self):
+        relevant = self._make_job(status=JobPost.Status.OPEN, category=self.category)
+        skill_only = self._make_job(
+            status=JobPost.Status.OPEN,
+            title="Python Developer",
+            location="Hai Phong",
+            requirements="Python Django",
+        )
+        profile = CandidateProfile.objects.create(
+            user=self.candidate,
+            preferred_category=self.category,
+            skills="Python",
+        )
+        results = recommend_jobs(profile)
+        ids = {item["job"].pk for item in results}
+        self.assertEqual(ids, {relevant.pk})
+        self.assertNotIn(skill_only.pk, ids)
+
 
 class HRJobScopingTests(JobServiceTestBase):
     def setUp(self):

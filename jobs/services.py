@@ -35,57 +35,78 @@ def _preferred_skills(profile):
     return [skill.strip() for skill in profile.skills.split(",") if skill.strip()]
 
 
-def _score_job(job, profile, skills):
+def _preferred_locations(profile):
+    """Tách danh sách địa điểm ưu tiên từ hồ sơ (phân tách bằng dấu phẩy)."""
+    if profile is None or not (profile.preferred_location or "").strip():
+        return []
+    return [
+        location.strip().lower()
+        for location in profile.preferred_location.split(",")
+        if location.strip()
+    ]
+
+
+def _score_job(job, profile, skills, preferred_locations):
     """Tính điểm phù hợp của một tin với hồ sơ theo công thức spec.md mục 6.6.
 
-    Trả về cặp ``(điểm, khớp_sở_thích)``. ``khớp_sở_thích`` là True khi tin khớp
-    danh mục, địa điểm hoặc hình thức làm việc (dùng để gắn nhãn "Phù hợp sở thích").
+    Trả về cặp ``(điểm, khớp_định_hướng)``. ``khớp_định_hướng`` là True khi tin khớp
+    **danh mục, địa điểm hoặc vị trí mong muốn** — đây là điều kiện để tin được gợi ý
+    và để gắn nhãn "Phù hợp sở thích". Hình thức làm việc và kỹ năng chỉ cộng điểm,
+    không đủ để một tin lệch ngành/lệch địa điểm lọt vào danh sách gợi ý.
     """
     score = 0
-    is_match = False
+    matches_direction = False
 
-    # 3 · [job.category == profile.preferred_category]
-    if job.category_id == profile.preferred_category_id:
+    # 3 · [job.category == profile.preferred_category] — chỉ tính khi hồ sơ có đặt
+    # danh mục (tránh None == None khớp nhầm giữa hồ sơ trống và tin không danh mục).
+    if (
+        profile.preferred_category_id is not None
+        and job.category_id == profile.preferred_category_id
+    ):
         score += 3
-        is_match = True
+        matches_direction = True
 
-    # 2 · [preferred_location khác rỗng và nằm trong job.location]
-    preferred_location = (profile.preferred_location or "").strip().lower()
+    # 2 · [một trong các địa điểm ưu tiên nằm trong job.location]
     job_location = (job.location or "").lower()
-    if preferred_location and preferred_location in job_location:
+    if any(location in job_location for location in preferred_locations):
         score += 2
-        is_match = True
+        matches_direction = True
 
-    # 2 · [job.work_mode == profile.preferred_work_mode]
+    # 2 · [job.work_mode == profile.preferred_work_mode] — chỉ cộng điểm
     if profile.preferred_work_mode and job.work_mode == profile.preferred_work_mode:
         score += 2
-        is_match = True
 
     # 2 · [desired_position khác rỗng và nằm trong job.title]
     desired_position = (profile.desired_position or "").strip().lower()
     if desired_position and desired_position in (job.title or "").lower():
         score += 2
+        matches_direction = True
 
-    # min(5, số kỹ năng xuất hiện trong job.title + job.requirements)
+    # min(5, số kỹ năng xuất hiện trong job.title + job.requirements) — chỉ cộng điểm
     haystack = f"{job.title or ''} {job.requirements or ''}".lower()
     skill_hits = sum(1 for skill in skills if skill.lower() in haystack)
     score += min(5, skill_hits)
 
-    return score, is_match
+    return score, matches_direction
 
 
 def recommend_jobs(profile, applied_job_ids=None, limit=10):
-    """Gợi ý việc làm cho Ứng viên theo đúng công thức ở spec.md mục 6.6.
+    """Gợi ý việc làm cho Ứng viên theo công thức ở spec.md mục 6.6.
 
     Chỉ xét các tin đang mở (thỏa ``is_open_for_applications``) và chưa bị ứng viên
     nộp (loại các ``pk`` trong ``applied_job_ids``). Với mỗi tin tính điểm:
 
-        điểm = 3·[category] + 2·[địa điểm] + 2·[hình thức]
+        điểm = 3·[danh mục] + 2·[địa điểm] + 2·[hình thức]
              + 2·[vị trí mong muốn] + min(5, số kỹ năng khớp)
 
-    Lấy tối đa ``limit`` tin có điểm > 0, sắp giảm dần theo điểm (hòa thì tin mới
-    hơn đứng trước). Nếu ``profile`` là None/trống hoặc không tin nào có điểm > 0
-    thì trả về các tin mới nhất (tối đa ``limit``) và KHÔNG gắn nhãn.
+    Chỉ gợi ý tin khớp ít nhất một tín hiệu định hướng: **danh mục, địa điểm hoặc vị
+    trí mong muốn** (địa điểm ưu tiên tách theo dấu phẩy; nhãn "Phù hợp sở thích" gắn
+    đúng theo các tín hiệu này). Hình thức làm việc và kỹ năng chỉ cộng điểm nên không
+    làm xuất hiện những tin lệch ngành/lệch địa điểm.
+
+    Lấy tối đa ``limit`` tin, sắp giảm dần theo điểm (hòa thì tin mới hơn đứng trước).
+    Nếu ``profile`` là None/trống hoặc không tin nào khớp định hướng thì trả về các tin
+    mới nhất (tối đa ``limit``) và KHÔNG gắn nhãn.
 
     Trả về danh sách dict ``{"job": JobPost, "score": int, "is_match": bool}``.
     """
@@ -97,11 +118,12 @@ def recommend_jobs(profile, applied_job_ids=None, limit=10):
         qs = qs.exclude(pk__in=list(applied_job_ids))
 
     skills = _preferred_skills(profile)
+    preferred_locations = _preferred_locations(profile)
 
     # Hồ sơ trống → trả tin mới nhất, không nhãn.
     profile_is_empty = profile is None or (
         profile.preferred_category_id is None
-        and not (profile.preferred_location or "").strip()
+        and not preferred_locations
         and not (profile.preferred_work_mode or "").strip()
         and not (profile.desired_position or "").strip()
         and not skills
@@ -111,11 +133,13 @@ def recommend_jobs(profile, applied_job_ids=None, limit=10):
 
     scored = []
     for job in qs:
-        score, is_match = _score_job(job, profile, skills)
-        if score > 0:
-            scored.append({"job": job, "score": score, "is_match": is_match})
+        score, matches_direction = _score_job(
+            job, profile, skills, preferred_locations
+        )
+        if matches_direction:
+            scored.append({"job": job, "score": score, "is_match": True})
 
-    # Không tin nào đạt điểm → tin mới nhất, không nhãn.
+    # Không tin nào khớp định hướng → tin mới nhất, không nhãn.
     if not scored:
         return [{"job": job, "score": 0, "is_match": False} for job in qs[:limit]]
 

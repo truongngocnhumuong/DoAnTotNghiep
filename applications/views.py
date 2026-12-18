@@ -71,7 +71,10 @@ VALID_TRANSITIONS = {
     Application.Status.APPLIED:    {Application.Status.REVIEWING, Application.Status.REJECTED},
     Application.Status.REVIEWING:  {Application.Status.APPLIED, Application.Status.INTERVIEW, Application.Status.REJECTED},
     Application.Status.INTERVIEW:  {Application.Status.REVIEWING, Application.Status.OFFERED, Application.Status.REJECTED},
-    Application.Status.OFFERED:    {Application.Status.REJECTED},
+    # OFFERED: đã gửi thư mời nhận việc, chờ ứng viên phản hồi → HIRED (đồng ý) hoặc REJECTED (từ chối).
+    Application.Status.OFFERED:    {Application.Status.HIRED, Application.Status.REJECTED},
+    # HIRED: trạng thái kết thúc thành công, không chuyển tiếp.
+    Application.Status.HIRED:      set(),
     Application.Status.REJECTED:   set(),
     Application.Status.WITHDRAWN:  set(),
 }
@@ -89,12 +92,13 @@ WITHDRAWABLE_STATUSES = {
     Application.Status.REVIEWING,
 }
 
-# Thứ tự cột Kanban — 5 cột, không có WITHDRAWN
+# Thứ tự cột Kanban — 6 cột, không có WITHDRAWN
 KANBAN_COLUMNS = [
     (Application.Status.APPLIED,   "Đã nộp",             "secondary"),
     (Application.Status.REVIEWING, "Đang xét",           "info"),
     (Application.Status.INTERVIEW, "Phỏng vấn",          "primary"),
-    (Application.Status.OFFERED,   "Đề nghị nhận việc",  "success"),
+    (Application.Status.OFFERED,   "Đề nghị nhận việc",  "warning"),
+    (Application.Status.HIRED,     "Đã nhận việc",       "success"),
     (Application.Status.REJECTED,  "Từ chối",            "danger"),
 ]
 
@@ -103,7 +107,8 @@ STATUS_BADGE_COLORS = {
     Application.Status.APPLIED:   "secondary",
     Application.Status.REVIEWING: "info",
     Application.Status.INTERVIEW: "primary",
-    Application.Status.OFFERED:   "success",
+    Application.Status.OFFERED:   "warning",
+    Application.Status.HIRED:     "success",
     Application.Status.REJECTED:  "danger",
     Application.Status.WITHDRAWN: "dark",
 }

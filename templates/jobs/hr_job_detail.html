@@ -153,11 +153,13 @@
                     <ul class="list-group list-group-flush">
                         {% for status, count in status_counts.items %}
                             <li class="list-group-item d-flex justify-content-between align-items-center small py-2 px-3">
-                                {% if status == "APPLIED" %}<span class="badge bg-info text-dark">Đã nộp</span>
-                                {% elif status == "REVIEWING" %}<span class="badge bg-primary">Đang xét</span>
-                                {% elif status == "INTERVIEW" %}<span class="badge bg-warning text-dark">Phỏng vấn</span>
-                                {% elif status == "OFFERED" %}<span class="badge bg-success">Đề nghị nhận việc</span>
+                                {% if status == "APPLIED" %}<span class="badge bg-secondary">Đã nộp</span>
+                                {% elif status == "REVIEWING" %}<span class="badge bg-info text-dark">Đang xét</span>
+                                {% elif status == "INTERVIEW" %}<span class="badge bg-primary">Phỏng vấn</span>
+                                {% elif status == "OFFERED" %}<span class="badge bg-warning text-dark">Đề nghị nhận việc</span>
+                                {% elif status == "HIRED" %}<span class="badge bg-success">Đã nhận việc</span>
                                 {% elif status == "REJECTED" %}<span class="badge bg-danger">Từ chối</span>
+                                {% elif status == "WITHDRAWN" %}<span class="badge bg-dark">Đã rút</span>
                                 {% else %}{{ status }}{% endif %}
                                 <strong>{{ count }}</strong>
                             </li>
@@ -197,7 +199,7 @@
                     <div class="col-4">
                         <div class="border rounded-3 p-2 bg-light">
                             <div class="fs-4 fw-bold text-success">{{ offered_count }}/{{ headcount }}</div>
-                            <div class="small text-muted">OFFERED / Chỉ tiêu</div>
+                            <div class="small text-muted">Đã offer / Chỉ tiêu</div>
                         </div>
                     </div>
                     <div class="col-4">
@@ -225,8 +227,11 @@
                     <span class="badge bg-primary">{{ funnel.INTERVIEW }}</span>
                     <span class="small text-muted">INTERVIEW</span>
                     <i class="bi bi-arrow-right text-muted"></i>
-                    <span class="badge bg-success">{{ funnel.OFFERED }}</span>
+                    <span class="badge bg-warning text-dark">{{ funnel.OFFERED }}</span>
                     <span class="small text-muted">OFFERED</span>
+                    <i class="bi bi-arrow-right text-muted"></i>
+                    <span class="badge bg-success">{{ funnel.HIRED }}</span>
+                    <span class="small text-muted">HIRED</span>
                 </div>
 
                 <hr class="my-3">
@@ -277,11 +282,13 @@
                         <div class="text-muted small">{{ app.candidate.email }}</div>
                     </td>
                     <td>
-                        {% if app.current_status == "APPLIED" %}<span class="badge bg-info text-dark">Đã nộp</span>
-                        {% elif app.current_status == "REVIEWING" %}<span class="badge bg-primary">Đang xét</span>
-                        {% elif app.current_status == "INTERVIEW" %}<span class="badge bg-warning text-dark">Phỏng vấn</span>
-                        {% elif app.current_status == "OFFERED" %}<span class="badge bg-success">Đề nghị nhận việc</span>
+                        {% if app.current_status == "APPLIED" %}<span class="badge bg-secondary">Đã nộp</span>
+                        {% elif app.current_status == "REVIEWING" %}<span class="badge bg-info text-dark">Đang xét</span>
+                        {% elif app.current_status == "INTERVIEW" %}<span class="badge bg-primary">Phỏng vấn</span>
+                        {% elif app.current_status == "OFFERED" %}<span class="badge bg-warning text-dark">Đề nghị nhận việc</span>
+                        {% elif app.current_status == "HIRED" %}<span class="badge bg-success">Đã nhận việc</span>
                         {% elif app.current_status == "REJECTED" %}<span class="badge bg-danger">Từ chối</span>
+                        {% elif app.current_status == "WITHDRAWN" %}<span class="badge bg-dark">Đã rút</span>
                         {% endif %}
                     </td>
                     <td>

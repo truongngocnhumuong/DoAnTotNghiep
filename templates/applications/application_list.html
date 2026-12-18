@@ -98,7 +98,8 @@
                             {% if application.current_status == 'APPLIED' %}bg-secondary
                             {% elif application.current_status == 'REVIEWING' %}bg-info text-dark
                             {% elif application.current_status == 'INTERVIEW' %}bg-primary
-                            {% elif application.current_status == 'OFFERED' %}bg-success
+                            {% elif application.current_status == 'OFFERED' %}bg-warning text-dark
+                            {% elif application.current_status == 'HIRED' %}bg-success
                             {% elif application.current_status == 'REJECTED' %}bg-danger
                             {% elif application.current_status == 'WITHDRAWN' %}bg-dark
                             {% else %}bg-light text-dark{% endif %}">
