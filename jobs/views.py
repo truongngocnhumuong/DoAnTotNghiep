@@ -4,7 +4,6 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Avg, Count, F, Q
-from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -13,6 +12,7 @@ from django.views.generic import CreateView, DetailView, ListView, TemplateView,
 
 from accounts.mixins import AdminRequiredMixin, CandidateRequiredMixin, HRRequiredMixin
 from accounts.models import CandidateProfile, Company
+from accounts.utils import get_hr_company
 from notifications.services import AuditAction, audit
 
 from .forms import JobCategoryForm, JobPostForm
@@ -25,14 +25,6 @@ from .services import (
     recommend_jobs,
     reopen_job,
 )
-
-
-def _get_hr_company(user):
-    """Trả về công ty của HR; 404 nếu tài khoản chưa có doanh nghiệp."""
-    company = getattr(user, "company", None)
-    if company is None:
-        raise Http404("Tài khoản chưa có thông tin doanh nghiệp.")
-    return company
 
 
 # ---------------------------------------------------------------------------
@@ -309,7 +301,7 @@ class HRJobListView(HRRequiredMixin, ListView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
-        company = _get_hr_company(self.request.user)
+        company = get_hr_company(self.request.user)
         qs = (
             JobPost.objects.filter(company=company)
             .select_related("category", "created_by")
@@ -363,7 +355,7 @@ class HRJobCreateView(HRRequiredMixin, CreateView):
         return context
 
     def form_valid(self, form):
-        company = _get_hr_company(self.request.user)
+        company = get_hr_company(self.request.user)
         form.instance.company = company
         form.instance.created_by = self.request.user
         form.instance.status = JobPost.Status.DRAFT
@@ -392,7 +384,7 @@ class HRJobUpdateView(HRRequiredMixin, UpdateView):
     template_name = "jobs/hr_job_form.html"
 
     def get_queryset(self):
-        return JobPost.objects.filter(company=_get_hr_company(self.request.user))
+        return JobPost.objects.filter(company=get_hr_company(self.request.user))
 
     def get_success_url(self):
         return reverse("jobs:hr-job-detail", kwargs={"pk": self.object.pk})
@@ -467,7 +459,7 @@ class HRJobDetailView(HRRequiredMixin, DetailView):
 
     def get_queryset(self):
         return (
-            JobPost.objects.filter(company=_get_hr_company(self.request.user))
+            JobPost.objects.filter(company=get_hr_company(self.request.user))
             .select_related("company", "category", "created_by")
         )
 
@@ -547,7 +539,7 @@ class JobStatusActionView(HRRequiredMixin, View):
 
     def post(self, request, pk):
         job = get_object_or_404(
-            JobPost, pk=pk, company=_get_hr_company(request.user)
+            JobPost, pk=pk, company=get_hr_company(request.user)
         )
         try:
             self.perform_action(job, request.user)

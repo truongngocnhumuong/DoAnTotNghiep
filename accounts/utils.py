@@ -1,7 +1,20 @@
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.urls import reverse
 
 from accounts.models import User, normalize_user_email
+
+
+def get_hr_company(user):
+    """Trả về công ty của HR; 404 nếu tài khoản chưa có doanh nghiệp.
+
+    Dùng chung cho các view HR (jobs / applications / dashboard) để bảo đảm
+    HR chỉ thao tác trên dữ liệu thuộc công ty mình.
+    """
+    company = getattr(user, "company", None)
+    if company is None:
+        raise Http404("Tài khoản chưa có thông tin doanh nghiệp.")
+    return company
 
 
 def get_role_redirect_url(user):

@@ -5,7 +5,7 @@ Task 8 — Dashboard tuyển dụng:
   8.1: Truy vấn tổng hợp số liệu
   8.2: Thẻ thống kê tổng quan
   8.3: Biểu đồ Chart.js (pie trạng thái, bar top 5 jobs)
-  8.4: Thống kê theo thời gian — HR chọn kỳ cụ thể (tuần / tháng / năm)
+  8.4: Thống kê theo thời gian — Admin chọn kỳ cụ thể (tuần / tháng / năm)
 """
 
 import json
@@ -14,13 +14,13 @@ from datetime import date, timedelta
 
 from django.db.models import Avg, Count, Q
 from django.db.models.functions import TruncDate, TruncMonth
-from django.http import Http404
 from django.utils import timezone
 from django.utils.safestring import mark_safe
 from django.views.generic import TemplateView
 
 from accounts.mixins import StaffRequiredMixin
 from accounts.models import User
+from accounts.utils import get_hr_company
 from applications.models import Application
 from jobs.models import JobPost
 
@@ -146,14 +146,6 @@ def _last_days_series(days: int = 7):
         labels.append(d.strftime("%d/%m"))
         data.append(counts_map.get(d, 0))
     return labels, data
-
-
-def _get_hr_company(user):
-    """Trả về công ty của HR; 404 nếu tài khoản chưa có doanh nghiệp."""
-    company = getattr(user, "company", None)
-    if company is None:
-        raise Http404("Tài khoản chưa có thông tin doanh nghiệp.")
-    return company
 
 
 def _hr_job_performance_rows(company):
@@ -365,9 +357,14 @@ class DashboardView(StaffRequiredMixin, TemplateView):
         if avg_score is not None:
             avg_score = round(avg_score, 3)
 
-        # ── 8.1d Top 5 tin tuyển dụng ────────────────────────────────────
+        # ── 8.1d Top 5 tin tuyển dụng (không tính hồ sơ đã rút) ──────────
         top_jobs = list(
-            JobPost.objects.annotate(app_count=Count("applications"))
+            JobPost.objects.annotate(
+                app_count=Count(
+                    "applications",
+                    filter=~Q(applications__current_status=Application.Status.WITHDRAWN),
+                )
+            )
             .filter(app_count__gt=0)
             .order_by("-app_count")[:5]
         )
@@ -466,7 +463,7 @@ class DashboardView(StaffRequiredMixin, TemplateView):
 
     def _build_hr_context(self, context):
         """Context dashboard riêng cho HR — chỉ dữ liệu công ty mình (FR-H3, FR-H7)."""
-        company = _get_hr_company(self.request.user)
+        company = get_hr_company(self.request.user)
 
         company_jobs = JobPost.objects.filter(company=company)
         total_jobs = company_jobs.count()

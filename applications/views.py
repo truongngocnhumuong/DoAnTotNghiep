@@ -35,6 +35,7 @@ from accounts.mixins import (
     HRRequiredMixin,
 )
 from accounts.models import Company, User
+from accounts.utils import get_hr_company
 from applications.forms import (
     ApplicationForm,
     InterviewScheduleForm,
@@ -134,14 +135,6 @@ def _first_error_message(exc):
     return str(exc)
 
 
-def _get_hr_company(user):
-    """Trả về công ty của HR; 404 nếu tài khoản chưa có doanh nghiệp."""
-    company = getattr(user, "company", None)
-    if company is None:
-        raise Http404("Tài khoản chưa có thông tin doanh nghiệp.")
-    return company
-
-
 # ────────────────────────────────────────────────────────────────────────────
 # Mixin dùng chung — lọc queryset theo role
 # ────────────────────────────────────────────────────────────────────────────
@@ -159,7 +152,7 @@ class ApplicationQuerysetMixin(LoginRequiredMixin):
         if role == User.Role.CANDIDATE:
             return qs.filter(candidate=self.request.user)
         if role == User.Role.HR:
-            return qs.filter(job_post__company=_get_hr_company(self.request.user))
+            return qs.filter(job_post__company=get_hr_company(self.request.user))
         if role == User.Role.ADMIN:
             return qs
         raise PermissionDenied(PERMISSION_DENIED_MESSAGE)
@@ -378,7 +371,7 @@ class ApplicationListView(ApplicationQuerysetMixin, ListView):
         if job_pk.isdigit():
             job_id = int(job_pk)
             if role == User.Role.HR:
-                company = _get_hr_company(self.request.user)
+                company = get_hr_company(self.request.user)
                 if not JobPost.objects.filter(pk=job_id, company=company).exists():
                     raise Http404("Tin tuyển dụng không tồn tại.")
             qs = qs.filter(job_post_id=job_id)
@@ -395,7 +388,7 @@ class ApplicationListView(ApplicationQuerysetMixin, ListView):
         context = super().get_context_data(**kwargs)
         role = getattr(self.request.user, "role", None)
         if role == User.Role.HR:
-            jobs = JobPost.objects.filter(company=_get_hr_company(self.request.user))
+            jobs = JobPost.objects.filter(company=get_hr_company(self.request.user))
         else:
             jobs = JobPost.objects.all()
         context.update({
@@ -508,12 +501,12 @@ class CVDownloadView(LoginRequiredMixin, View):
 # ════════════════════════════════════════════════════════════════════════════
 
 class KanbanView(HRRequiredMixin, View):
-    """Bảng Kanban 5 cột (không có WITHDRAWN) cho tin thuộc công ty của HR."""
+    """Bảng Kanban 6 cột (không có WITHDRAWN) cho tin thuộc công ty của HR."""
 
     template_name = "applications/kanban.html"
 
     def get(self, request, job_pk):
-        company = _get_hr_company(request.user)
+        company = get_hr_company(request.user)
         job = get_object_or_404(JobPost, pk=job_pk, company=company)
         all_apps = list(
             Application.objects.filter(job_post=job)
@@ -562,7 +555,7 @@ class UpdateStatusView(HRRequiredMixin, View):
                 {"ok": False, "error": "Thiếu application_id hoặc new_status."}, status=400
             )
 
-        company = _get_hr_company(request.user)
+        company = get_hr_company(request.user)
         app = get_object_or_404(
             Application.objects.select_related("job_post", "candidate"),
             pk=app_id,
@@ -645,7 +638,7 @@ class RestoreRejectedView(HRRequiredMixin, View):
     """Khôi phục hồ sơ đang REJECTED về trạng thái trước đó (mục 8.B)."""
 
     def _get_app(self, pk):
-        company = _get_hr_company(self.request.user)
+        company = get_hr_company(self.request.user)
         return get_object_or_404(
             Application.objects.select_related("job_post", "candidate"),
             pk=pk,
@@ -724,7 +717,7 @@ class AddInterviewNoteView(HRRequiredMixin, View):
     """HR thêm ghi chú phỏng vấn cho hồ sơ thuộc công ty mình."""
 
     def post(self, request, pk):
-        company = _get_hr_company(request.user)
+        company = get_hr_company(request.user)
         app = get_object_or_404(
             Application.objects.select_related("job_post"), pk=pk, job_post__company=company
         )
@@ -862,7 +855,7 @@ class HRInterviewScheduleCreateView(HRRequiredMixin, View):
     template_name = "applications/interview_schedule_form.html"
 
     def _get_application(self, pk):
-        company = _get_hr_company(self.request.user)
+        company = get_hr_company(self.request.user)
         return get_object_or_404(
             Application.objects.select_related("job_post", "candidate"),
             pk=pk,
@@ -923,7 +916,7 @@ class HRInterviewScheduleManageView(HRRequiredMixin, View):
     template_name = "applications/interview_schedule_manage.html"
 
     def _get_schedule(self, sid):
-        company = _get_hr_company(self.request.user)
+        company = get_hr_company(self.request.user)
         return get_object_or_404(
             InterviewSchedule.objects.select_related(
                 "application__job_post", "application__candidate", "created_by"

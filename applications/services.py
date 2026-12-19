@@ -7,7 +7,8 @@ Trích xuất văn bản CV đã chuyển sang lúc tải CV (`accounts/services
 chỉ đọc `cv.cv_text` và `cv.extraction_status` của `CandidateCV`.
 
 Các hàm công khai:
-  • `preprocess_text(text)`     — chuẩn hóa văn bản (dùng chung CV và JD).
+  • `preprocess_text(text)`     — chuẩn hóa văn bản; nhập lại từ `accounts.services`
+    (một nguồn duy nhất, dùng chung CV và JD).
   • `rescore_job(job_or_id)`    — tính lại điểm & thứ hạng toàn bộ hồ sơ của 1 tin.
   • `recompute_ranking(job)`    — bí danh của `rescore_job` (gọi sau khi rút hồ sơ).
   • `score_applications_for_job(job_post_id)` — bí danh tương thích ngược, dùng bởi
@@ -29,13 +30,13 @@ Quy tắc bất biến:
 """
 
 import logging
-import re
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.services import preprocess_text
 from notifications.services import AuditAction, NotificationType, audit, notify
 
 logger = logging.getLogger(__name__)
@@ -54,26 +55,6 @@ ACTIVE_SCHEDULE_STATUSES = {
 
 # Số lần đề nghị đổi lịch tối đa cho một lịch phỏng vấn
 MAX_RESCHEDULE_COUNT = 2
-
-
-# ════════════════════════════════════════════════════════════════════════════
-# Tiền xử lý văn bản
-# ════════════════════════════════════════════════════════════════════════════
-
-def preprocess_text(text: str) -> str:
-    """
-    Chuẩn hóa văn bản trước khi đưa vào TF-IDF:
-      1. Lowercase
-      2. Loại bỏ ký tự đặc biệt (giữ chữ cái, số, khoảng trắng — bao gồm tiếng Việt)
-      3. Thu gọn khoảng trắng thừa
-      4. Strip đầu/cuối
-    """
-    if not text:
-        return ""
-    text = text.lower()
-    text = re.sub(r"[^\w\s]", " ", text, flags=re.UNICODE)
-    text = re.sub(r"\s+", " ", text)
-    return text.strip()
 
 
 # ════════════════════════════════════════════════════════════════════════════

@@ -44,15 +44,15 @@ Mở trình duyệt tại <http://127.0.0.1:8000/>.
 
 ## Tài khoản demo
 
-| Vai trò | Email | Mật khẩu |
-|---------|-------|-----------|
-| Quản trị viên (Admin) | admin@demo.com | Admin@1234 |
-| Nhà tuyển dụng (HR) | hr@demo.com | Hr@1234 |
-| Nhà tuyển dụng (HR) | hr2@demo.com | Hr2@1234 |
-| Ứng viên | candidate1@demo.com | Cand@1234 |
-| Ứng viên | candidate2@demo.com | Cand@1234 |
-| Ứng viên | candidate3@demo.com | Cand@1234 |
-| Tài khoản bị khoá | locked@demo.com | Locked@1234 |
+| Vai trò | Tên đăng nhập | Mật khẩu |
+|---------|---------------|-----------|
+| Quản trị viên (Admin) | admin_demo | Admin@1234 |
+| Nhà tuyển dụng (HR) | hr_demo | Hr@1234 |
+| Nhà tuyển dụng (HR) | hr2_demo | Hr2@1234 |
+| Ứng viên | candidate1_demo | Cand@1234 |
+| Ứng viên | candidate2_demo | Cand@1234 |
+| Ứng viên | candidate3_demo | Cand@1234 |
+| Tài khoản bị khoá | locked_demo | Locked@1234 |
 
 Lệnh `create_demo_data` an toàn khi chạy lại (dùng `get_or_create`). Xoá và tạo lại
 toàn bộ dữ liệu demo:
@@ -67,7 +67,7 @@ python manage.py create_demo_data --reset
 python manage.py test
 ```
 
-Kết quả mong đợi: `Ran 125 tests ... OK`.
+Kết quả mong đợi: `Ran 131 tests ... OK`.
 
 ## Cấu trúc thư mục
 

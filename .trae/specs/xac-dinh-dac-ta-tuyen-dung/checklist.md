@@ -62,7 +62,7 @@
 - [x] Danh sách hồ sơ theo tin và toàn công ty, kèm điểm, thứ hạng, trạng thái chấm; lọc theo trạng thái; hồ sơ lỗi hiển thị trạng thái lỗi, không hiện điểm 0
 - [x] Xem CV, nội dung trích xuất, hồ sơ cá nhân ứng viên, lịch sử trạng thái, ghi chú
 5. Trạng thái sàng lọc, phỏng vấn, trúng tuyển (FR-H5)
-- [x] Kanban 5 cột; hồ sơ `WITHDRAWN` không hiện; mỗi lần kéo thả sinh đúng một lịch sử với `changed_by` là HR
+- [x] Kanban 6 cột; hồ sơ `WITHDRAWN` không hiện; mỗi lần kéo thả sinh đúng một lịch sử với `changed_by` là HR
 - [x] Từ chối và khôi phục `REJECTED` qua thao tác riêng có xác nhận
 6. Lịch phỏng vấn, ghi chú, kết quả (FR-H6)
 - [x] Tạo, sửa, hủy lịch; xử lý đề nghị đổi lịch (chấp nhận, đề xuất giờ khác, hủy); đánh dấu hoàn thành
