@@ -125,6 +125,26 @@
                                         <i class="bi bi-people me-2"></i>Quản lý người dùng
                                     </a>
                                 </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'admin_jobs:category-list' %}">
+                                        <i class="bi bi-tags me-2"></i>Danh mục ngành nghề
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'admin_jobs:job-list' %}">
+                                        <i class="bi bi-briefcase me-2"></i>Quản lý tin tuyển dụng
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'admin_applications:application-list' %}">
+                                        <i class="bi bi-file-earmark-text me-2"></i>Hồ sơ ứng tuyển (chỉ đọc)
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'audit:audit-log-list' %}">
+                                        <i class="bi bi-clock-history me-2"></i>Nhật ký thao tác
+                                    </a>
+                                </li>
                             {% endif %}
 
                             <li>
